@@ -1,8 +1,8 @@
-# Paperun 1.4.1 — Neighbourhood Voices
+# Paperun 1.4.2 — Neighbourhood Voices
 
 Extract the ZIP and open `index.html` in a browser. No installation, server or internet connection is required. Use WebGL 2 with hardware acceleration for animated residents, pedestrians and 3D traffic. The Canvas fallback uses simpler scenery and still shows dialogue.
 
-The question mark on the main menu opens six voice previews. Meera and Lata use original recordings for regular deliveries (happy), perfect throws (amazed), and misses (sad), regardless of the type of house. Their reaction bubbles show the mood, not a transcript. Raman still uses a scripted caption and, where available, a local Hindi or English speech voice. No online speech service is used.
+The question mark on the main menu opens all 12 voice previews. Meera, Raman, Lata and Arjun each have three original recordings: regular deliveries (happy), perfect throws (amazed), and misses (sad). They apply at both gates and balconies. Reaction bubbles show the mood, not a transcript. The game uses no speech synthesis or online voice service.
 
 Tap the centre of a green ring or press Space to throw. Up and Down aim high or low. Press M for the route map and P or Escape to pause. Three perfect deliveries in a row unlock double points.
 
@@ -10,7 +10,7 @@ Tap the centre of a green ring or press Space to throw. Up and Down aim high or 
 
 From the source repository root, run `npm ci` and `npm run build` to rebuild the Three.js bundle, original GLB and `shanti-assets.js`. Build inputs are in `assets/` in the repository and are not required to play the packaged game.
 
-`reactions.js` contains the edited audio for offline playback. Rebuilding it is separate: `python assets/prepare-reactions.py <original-studio-zip>` requires NumPy and the original six takes. Edit points are specific to those recordings. The recorder's `mad` label maps to `sad` for this pack.
+`reactions.js` contains the edited audio for offline playback. Rebuilding it is separate: `python assets/prepare-reactions.py <original-studio-zip>` requires NumPy and the combined 12-take studio export. Edit points are specific to those recordings. The recorder's `mad` label maps to `sad` for this pack.
 
 `models.mjs` authors the Shanti Nagar models using Three.js geometry tools. The gate patterns, nameplates, street details and animation are original to Paperun. The offline asset bundle embeds those models and the following Poly Haven photographs and normal maps. No external asset account, key or runtime request is required.
 

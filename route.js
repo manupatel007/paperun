@@ -10,6 +10,7 @@ const route = (() => {
     ['Sunrise Heights', 2, -2, 2]
   ];
   const stops = [];
+  const residents = ['Meera', 'Raman', 'Lata', 'Arjun'];
   const segments = [];
   const curb = 3.65;
   let distance = 0;
@@ -39,7 +40,7 @@ const route = (() => {
       const number = lot ? index * 3 + lot + 2 : 20 + index;
       const address = { number, distance: start + along, balcony: [5, 7, 8, 11, 13, 14, 16].includes(number) };
       if (lot) {
-        address.resident = ['Meera', 'Raman', 'Lata'][stops.length % 3];
+        address.resident = residents[stops.length % residents.length];
         stops.push(address);
       }
       return { ...address, along };

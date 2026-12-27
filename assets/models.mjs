@@ -130,6 +130,7 @@ function scooter() {
 }
 
 function resident(name, skin, hair, fabric, trim, sari, walking = false) {
+  const young = name === 'Arjun';
   const figure = new T.Group();
   figure.name = name;
   street.add(figure);
@@ -164,6 +165,11 @@ function resident(name, skin, hair, fabric, trim, sari, walking = false) {
       const margin=fold*.026;
       body.curve(fold===0 ? gold : trim,.022,[[.227,.74+margin,.031],[.143,.925+margin,.145],[0,1.091+margin,.17],[-.125,1.223+margin,.156],[-.185,collar-.048,.016],[-.179,1.22,-.125],[-.204,.684,-.168]]);
     }
+  } else if (young) {
+    body.shape(trim, origin, [[.13,collar-.064],[.105,collar-.011]], .86);
+    body.shape(trim, origin, [[.223,1.176],[.224,1.217]], .79);
+    body.shape('#f9efd5', origin, [[.223,1.223],[.222,1.249]], .79);
+    body.block(trim,[0,1.009,.153],[.027,.294,.032],.006);
   } else {
     body.shape(trim, origin, [[.123,collar-.072],[.112,collar-.012],[.09,collar+.008]], .83);
     for (let row=0;row<4;row++) body.oval(trim,[0,1.29-row*.07,.168],[.012,.012,.012]);
@@ -198,6 +204,9 @@ function resident(name, skin, hair, fabric, trim, sari, walking = false) {
   if (sari) {
     head.oval(hair,[0,.19,-.164],[.095,.092,.093]);
     head.oval('#a41f30',[0,.17,.151],[.011,.012,.007]);
+  } else if (young) {
+    head.oval(hair,[.039,.271,.051],[.115,.07,.109],[0,0,.31]);
+    head.oval(hair,[-.094,.252,.048],[.062,.064,.106],[0,0,-.32]);
   } else {
     head.oval('#594640',[0,.056,.145],[.06,.015,.017]);
     head.curve(tyre,.005,[[-.02,.115,.164],[0,.121,.172],[.02,.115,.164]]);
@@ -208,7 +217,7 @@ function resident(name, skin, hair, fabric, trim, sari, walking = false) {
     head.oval('#291d20',[.051*edge,.118,.147],[.012,.013,.006]);
     head.curve(hair,.0055,[[.025*edge,.147,.147],[.056*edge,.15,.139],[.083*edge,.145,.121]]);
     if (sari) head.ring(gold,[edge*.137,.055,.026],.018,.005);
-    else head.ring('#49332b',[edge*.055,.114,.161],.039,.004);
+    else if (!young) head.ring('#49332b',[edge*.055,.114,.161],.039,.004);
   }
   head.oval(skin,[0,.092,.149],[.022,.034,.021]);
   const mouth = section(head.node,name+'Mouth',[0,.038,.132]);
@@ -315,6 +324,7 @@ rickshaw();
 resident('Meera','#ad6542','#291e20','#b41c54','#f69538',true);
 resident('Raman','#aa6440','#b2a394','#edf1dc','#996935',false);
 resident('Lata','#ae633b','#251c26','#097c70','#f4c347',true);
+resident('Arjun','#b66e42','#271d22','#225aa6','#f29732',false);
 resident('Walker','#a86445','#271c1a','#3f72ad','#e7bc68',false,true);
 const binary = await new GLTFExporter().parseAsync(street, {binary: true});
 await writeFile(new URL('street.glb', import.meta.url), new Uint8Array(binary));

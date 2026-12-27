@@ -12,6 +12,8 @@ import numpy as np
 TAKES = {
     'meera': {'happy': (.66, 2.18), 'sad': (.32, 2.42), 'amazed': (.46, 2.40)},
     'lata': {'happy': (.42, 2.89), 'sad': (.37, 1.96), 'amazed': (.48, 1.88)},
+    'arjun': {'happy': (.67, 1.97), 'sad': (.59, 2.05), 'amazed': (.54, 2.13)},
+    'raman': {'happy': (.56, 2.36), 'sad': (.16, 3.40), 'amazed': (.19, 2.16)},
 }
 RATE = 48000
 

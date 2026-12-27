@@ -82,7 +82,6 @@ function updateScore() {
 function routeUI(home) {
   response = null;
   dialogue.hide();
-  dialogue.silence();
   get('navigation').hidden = home;
   get('rush').hidden = home;
   get('game').classList.toggle('riding', !home);
@@ -107,7 +106,6 @@ function showMenu() {
 
 function showPanel(state) {
   mode = state;
-  dialogue.silence();
   sound.play(false);
   const help = state === 'help';
   if (help) dialogue.preview(muted);
@@ -198,7 +196,6 @@ function throwPaper(event, aim = 0) {
   if (goal.ahead > 16) return;
   response = null;
   dialogue.hide();
-  dialogue.silence();
   const errorX = event ? (event.clientX - goal.left) / goal.radius : (ideal - goal.ahead) / 1.45;
   const errorY = event ? (event.clientY - goal.top) / goal.radius : 0;
   const accuracy = Math.hypot(errorX, errorY);
@@ -438,7 +435,6 @@ function draw() {
 
 get('audio').onclick = () => {
   muted = !muted;
-  if (muted) dialogue.silence();
   saveSettings();
   updateSound();
   get('audio').blur();
