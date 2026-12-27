@@ -38,7 +38,10 @@ const route = (() => {
     const plots = [11.5, 22.5, 33.5, 44.5].map((along, lot) => {
       const number = lot ? index * 3 + lot + 2 : 20 + index;
       const address = { number, distance: start + along, balcony: [5, 7, 8, 11, 13, 14, 16].includes(number) };
-      if (lot) stops.push(address);
+      if (lot) {
+        address.resident = ['Meera', 'Raman', 'Lata'][stops.length % 3];
+        stops.push(address);
+      }
       return { ...address, along };
     });
     return { name, origin, plots, start, corner, turn, index };

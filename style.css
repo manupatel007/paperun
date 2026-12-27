@@ -36,18 +36,46 @@ body {
 #guide, #feedback { position: absolute; inset: auto 0 7%; }
 #feedback {
   bottom: auto;
-  top: 19%;
+  top: 69%;
   padding: 0;
   border: 0;
   box-shadow: none;
   background: none;
   transform: rotate(-3deg);
   animation: stamp .23s ease-out;
-  font: 900 clamp(22px, 4.1vmin, 44px)/1.15 'Segoe UI', system-ui, sans-serif;
+  font: 900 clamp(20px, 3.45vmin, 36px)/1.15 'Segoe UI', system-ui, sans-serif;
   color: #77ffd0;
   filter: drop-shadow(0 4px 3px #11233070);
 }
-#feedback.balcony { top: 56%; }
+#quip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  width: max-content;
+  max-width: min(57vw, 18em);
+  padding: .55em .96em;
+  border: 2px solid #253944;
+  border-radius: 1.2em;
+  background: #fffbe9;
+  color: #1d363e;
+  font: 800 clamp(14px, 2.28vmin, 23px)/1.25 'Trebuchet MS', system-ui, sans-serif;
+  text-align: center;
+  filter: drop-shadow(0 4px 3px #1a263844);
+  transform: translate(-50%, -100%);
+  animation: stamp .19s ease-out;
+}
+#quip.pointing::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: var(--tail);
+  width: 13px;
+  height: 13px;
+  border: solid #253944;
+  border-width: 0 2px 2px 0;
+  background: #fffbe9;
+  transform: translateX(-50%) rotate(45deg);
+}
 #verdict {
   display: block;
   font-style: italic;
@@ -86,14 +114,14 @@ body {
 @keyframes stamp { from { scale: .58; opacity: 0; } 65% { scale: 1.13; } to { scale: 1; opacity: 1; } }
 @media (max-width: 680px) {
   #rush { top: calc(100% + 9px); }
-  #feedback { top: max(20%, 103px); }
+  #feedback { max-width: 90vw; }
 }
 @media (max-height: 480px) and (max-width: 680px) {
   #rush { top: 0; left: 57%; font-size: 11px; }
   #cells i { width: .76em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #feedback { animation: none; }
+  #feedback, #quip { animation: none; }
 }
 #scene {
   cursor: crosshair;
@@ -193,6 +221,12 @@ dialog {
 dialog::backdrop { background: #112f3c75; backdrop-filter: blur(4px); }
 h2 { margin: 0 auto .5em; font: 900 2em/1.2 'Segoe UI', sans-serif; }
 #instructions { font-weight: 500; }
+#voice-preview { padding: .8em .35em; border-radius: 14px; background: #eee7d8; font-size: .92em; }
+#voice-buttons { display: grid; grid-template-columns: auto repeat(3, 1fr); align-items: center; gap: .45em; margin: .7em 0; font-size: .9em; }
+#voice-buttons button { background: #fffdf3; border-radius: .6em; padding: .55em .18em; font-weight: 700; }
+#voice-buttons button[aria-pressed=true] { background: #196353; color: white; }
+#voice-buttons button:disabled { opacity: .55; cursor: default; }
+#quip.recorded { font-size: clamp(19px, 3.3vmin, 32px); line-height: 1.1; padding: .35em .58em; }
 #results strong { display: block; font-size: 2em; color: #ee5926; }
 dialog.with-map { width: min(444px, 94vw); padding: clamp(15px, 3vh, 26px); }
 .with-map h2 { margin-bottom: .14em; }

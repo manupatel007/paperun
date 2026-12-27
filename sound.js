@@ -1,5 +1,7 @@
 const sound = (() => {
   let audio, master, engine, wind, noise;
+  const buffers = new Map();
+  let voice;
   let running = false;
   let beat = 0;
   let nextBeat = 0;
@@ -35,6 +37,7 @@ const sound = (() => {
   }
 
   function play(enabled, restart = false) {
+    if (!enabled || restart) silenceVoice();
     if (!window.AudioContext) return;
     if (restart) beat = 0;
     if (enabled && !audio) initialize();
@@ -44,6 +47,67 @@ const sound = (() => {
     master.gain.setTargetAtTime(enabled ? .82 : 0, audio.currentTime, .016);
     nextBeat = audio.currentTime + .06;
     nextUpdate = 0;
+  }
+
+  function voiceBuffer(resident, mood) {
+    const key = `${resident}/${mood}`;
+    if (buffers.has(key)) return buffers.get(key);
+    const pcm = atob(reactions[resident.toLowerCase()][mood]);
+    const buffer = audio.createBuffer(1, pcm.length / 2, reactions.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let sample = 0; sample < data.length; sample++) {
+      const value = pcm.charCodeAt(sample * 2) | (pcm.charCodeAt(sample * 2 + 1) << 8);
+      data[sample] = (value >= 32768 ? value - 65536 : value) / 32768;
+    }
+    buffers.set(key, buffer);
+    return buffer;
+  }
+
+  function silenceVoice() {
+    if (!voice) return;
+    const previous = voice;
+    voice = null;
+    const now = audio.currentTime;
+    previous.level.gain.setTargetAtTime(0, now, .008);
+    previous.source.stop(now + .04);
+    previous.onEnd?.();
+    if (running) master.gain.setTargetAtTime(.82, now, .09);
+  }
+
+  function say(resident, mood, onEnd) {
+    if (!window.AudioContext) return 0;
+    if (!audio) initialize();
+    if (audio.state === 'suspended') audio.resume();
+    silenceVoice();
+    const source = audio.createBufferSource();
+    source.buffer = voiceBuffer(resident, mood);
+    const level = audio.createGain();
+    level.gain.value = .93;
+    source.connect(level).connect(audio.destination);
+    const start = audio.currentTime + (running ? .06 : 0);
+    if (running) master.gain.setTargetAtTime(.36, start, .04);
+    voice = {source, start, level, onEnd};
+    source.onended = () => {
+      source.disconnect();
+      level.disconnect();
+      if (voice?.source !== source) return;
+      voice = null;
+      if (running) master.gain.setTargetAtTime(.82, audio.currentTime, .09);
+      onEnd?.();
+    };
+    source.start(start);
+    return source.buffer.duration;
+  }
+
+  function voiceLevel() {
+    if (!voice) return 0;
+    const data = voice.source.buffer.getChannelData(0);
+    const first = Math.floor((audio.currentTime - voice.start) * reactions.sampleRate);
+    if (first < 0 || first >= data.length) return 0;
+    const end = Math.min(data.length, first + Math.floor(reactions.sampleRate * .04));
+    let sum = 0;
+    for (let sample = first; sample < end; sample++) sum += data[sample] ** 2;
+    return Math.min(1, Math.sqrt(sum / (end - first)) * 6);
   }
 
   function envelope(volume, at, duration) {
@@ -113,6 +177,13 @@ const sound = (() => {
     rustle(1900, 310, .29, .28, .075);
   }
 
+  function passBy() {
+    if (!running) return;
+    note(133, 73, .046, .84, 0, 'triangle');
+    rustle(530, 1440, .066, .46);
+    rustle(1250, 340, .096, .69, .32);
+  }
+
   function streetCue(district) {
     if (!running) return;
     if (district % 2) {
@@ -146,5 +217,5 @@ const sound = (() => {
     });
   }
 
-  return {play, ride, launch, streetCue, landing};
+  return {play, ride, launch, streetCue, landing, passBy, say, silenceVoice, voiceLevel};
 })();

@@ -18,11 +18,11 @@ function createStreet(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   const world = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, .07, 108);
-  const sun = new THREE.DirectionalLight('#ffdfac', 2.38);
-  const fill = new THREE.HemisphereLight('#fff9f0', '#ffdfcc', 1.82);
-  world.fog = new THREE.Fog('#fee8c8', 17, 69);
+  const sun = new THREE.DirectionalLight('#ffda9e', 3.12);
+  const fill = new THREE.HemisphereLight('#e2f1ff', '#ffe0d6', 1.58);
+  world.fog = new THREE.Fog('#f6dfbf', 15, 66);
   world.add(fill, sun, sun.target);
-  sun.position.set(113, 72, -14);
+  sun.position.set(107, 58, -117);
   sun.target.position.set(56, 0, -56);
   sun.castShadow = true;
   const debug = context.getExtension('WEBGL_debug_renderer_info');
@@ -38,7 +38,32 @@ function createStreet(canvas) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   canvas.addEventListener('webglcontextrestored', () => { renderer.shadowMap.needsUpdate = true; });
-  const animate = buildNeighborhood(world);
+  const sky = art.surface(256,128);
+  const gradient = sky.createLinearGradient(0,0,0,128);
+  gradient.addColorStop(0,'#82afe0');
+  gradient.addColorStop(.42,'#ffe4ab');
+  gradient.addColorStop(.51,'#ffc783');
+  gradient.addColorStop(.57,'#544e48');
+  gradient.addColorStop(1,'#61534b');
+  sky.fillStyle=gradient;
+  sky.fillRect(0,0,256,128);
+  for (let index=0;index<31;index++) {
+    const height=7+Math.sin(45*index)*5;
+    sky.fillStyle=index%3 ? '#58514b' : '#706459';
+    sky.fillRect(index*8.3,67-height,8.5,height);
+  }
+  const reflection = new THREE.CanvasTexture(sky.canvas);
+  reflection.colorSpace=THREE.SRGBColorSpace;
+  reflection.mapping=THREE.EquirectangularReflectionMapping;
+  world.environment=reflection;
+  world.environmentIntensity=.56;
+  const shanti = buildShanti(world, software);
+  const animate = buildNeighborhood(world, shanti);
+  let assembled = false;
+  const ready = shanti.ready.finally(() => {
+    assembled = true;
+    renderer.shadowMap.needsUpdate = true;
+  });
   const sections = world.children.filter(child => child.userData.range);
 
   const paperArt = art.surface(256, 150);
@@ -92,11 +117,11 @@ function createStreet(canvas) {
     return { left: width / 2 + view.x * scale, top: height / 2 - view.y * scale, scale };
   }
 
-  function aimCamera(rider, time, riding, paper, next) {
+  function aimCamera(rider, time, riding, paper, next, response, reaction) {
     const eye = 1.66 + (riding ? Math.sin(time * 7.4) * .013 : 0);
     camera.position.set(rider.x, eye, rider.z);
     const ahead = next ? next.distance - travel : 99;
-    const approach = smooth((21 - ahead) / 6);
+    const approach = smooth((17.6 - ahead) / 5.7);
     const heading = rider.heading + (route.pose(travel + 4).heading - rider.heading) * .32;
     const turnToHomes = Math.max(.39, Math.atan(width * .215 / focal)) + .1 * smooth((8.5 - ahead) / 2.6);
     let yaw = -heading + .08 + (turnToHomes - .08) * approach;
@@ -110,6 +135,16 @@ function createStreet(canvas) {
       const pitchAtDoor = Math.atan2(paper.high - drop - eye, Math.hypot(delta, paper.across)) + Math.atan((paper.balcony ? -.16 : .065) * height / focal);
       yaw += (yawAtDoor - yaw) * mix;
       pitch += (pitchAtDoor - pitch) * mix;
+    }
+    if (reaction > 0) {
+      const stop = route.stops[response.index];
+      const high = stop.balcony ? 4.79 : 1.09;
+      const across = stop.balcony ? 4.87 : 5.05;
+      const remaining = Math.max(.1, stop.distance - travel + (stop.balcony ? -.68 : .73));
+      const face = -rider.heading + Math.atan2(across, remaining);
+      const level = Math.atan2(high - eye, Math.hypot(remaining, across));
+      yaw += (face - yaw) * reaction;
+      pitch += (level - pitch) * reaction;
     }
     camera.rotation.set(pitch, yaw, -rider.lean * .056, 'YXZ');
     camera.updateMatrixWorld();
@@ -144,18 +179,21 @@ function createStreet(canvas) {
     if (hidden) parcel.translateX(size * hidden / 2);
   }
 
-  function draw(distance, time, riding, paper, landed, rider, next, boost) {
+  function draw(distance, time, riding, paper, landed, rider, next, boost, response) {
     travel = distance;
-    const zoom = 1 - boost * .096;
+    const age = response ? time - response.at : 2;
+    const reaction = response?.still ? 0 : smooth(age / .36) * smooth((1.19 - age) / .42);
+    const zoom = 1 - boost * .096 + reaction * (width < height ? .5 : .29);
     if (camera.zoom !== zoom) {
       camera.zoom = zoom;
       focal = baseFocal * zoom;
       camera.updateProjectionMatrix();
     }
-    animate(travel, time, paper);
-    const ratio = riding ? pixelRatio * Math.min(quality, software ? .68 : 1) : pixelRatio;
+    animate(travel, time, paper, response);
+    const ratio = riding ? pixelRatio * Math.min(quality, software ? .6 : 1) : pixelRatio;
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-    aimCamera(rider, time, riding, paper, next);
+    aimCamera(rider, time, riding, paper, next, response, reaction);
+    if (!assembled) return;
     for (const section of sections) {
       const range = section.userData.range;
       section.visible = renderer.shadowMap.needsUpdate || section.position.distanceToSquared(camera.position) < range * range;
@@ -163,5 +201,6 @@ function createStreet(canvas) {
     newspaper(paper, time);
     renderer.render(world, camera);
   }
-  return { resize, draw, project, adapt, physicalPaper: true };
+  const speaker = index => shanti.speaker(index, camera, width, height);
+  return { resize, draw, project, adapt, ready, speaker, physicalPaper: true };
 }

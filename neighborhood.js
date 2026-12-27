@@ -1,4 +1,4 @@
-function buildNeighborhood(scene) {
+function buildNeighborhood(scene, shanti) {
   const rand = art.randomSeed(3817);
   const halfTurn = Math.PI / 2;
   const material = new THREE.MeshLambertMaterial({ flatShading: true });
@@ -19,11 +19,11 @@ function buildNeighborhood(scene) {
     [['#fcdfbb','#287781'], ['#ebe5ce','#477292'], ['#bbd7cf','#386876'], ['#ede2cb','#ce7353']]
   ];
 
-  function batch(origin, yaw, range = 74, moving = false) {
+  function batch(origin, yaw, range = 74) {
     const group = new THREE.Group();
     group.position.set(origin.x, 0, origin.z);
     group.rotation.y = yaw;
-    if (!moving) group.userData.range = range;
+    group.userData.range = range;
     scene.add(group);
     const buffers = new Map();
     const quaternion = new THREE.Quaternion();
@@ -94,7 +94,7 @@ function buildNeighborhood(scene) {
           mesh.setMatrixAt(index, matrix);
           mesh.setColorAt(index, color);
         });
-        mesh.castShadow = !moving;
+        mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
       }
@@ -165,7 +165,7 @@ function buildNeighborhood(scene) {
       if (old) round(cream, bar * .209, high + .36, 1.06, .095, .38);
     }
     if (high > 4) return;
-    garden(tools, -1.66, high, .68, 1.12, '#ff526e');
+    garden(tools, number === 5 ? 1.66 : -1.66, high, .68, 1.12, '#ff526e');
     if (number % 3 === 1) {
       box(metal, 0, high + 2.12, .79, 4.4, .014, .014);
       ['#e83549', '#ffd833', '#00a5a4'].forEach((color, index) => {
@@ -238,11 +238,16 @@ function buildNeighborhood(scene) {
     const number = plot.number;
     const origin = route.move(district.origin, plot.along, side * 5.8);
     const tools = batch(origin, -origin.heading - side * halfTurn);
+    if (style === 0 && side === -1 && plot !== district.plots[0]) {
+      shanti.home(tools, plot, gate, balcony, garden);
+      return;
+    }
     const {box, round, sign} = tools;
     const [paint, accent] = palettes[style][(number + (side > 0 ? 2 : 0)) % 4];
     const timber = ['#694032', '#473131', '#275068'][number % 3];
     const stories = style === 4 ? 4 + number % 3 : style === 3 ? 3 : 2;
     const roof = 3.37 + (stories - 1) * 3.08;
+    if (style === 0) shanti.frontage(tools, roof, paint, number);
     box(paint, 0, roof / 2, -3.32, 10.94, roof, 6.64);
     box(accent, 0, .43, .015, 10.91, .78, .09);
     box(cream, 0, roof, .04, 11, .18, .33);
@@ -292,30 +297,6 @@ function buildNeighborhood(scene) {
     tools.finish();
   }
 
-  function auto(tools, left, front) {
-    const {box, round} = tools;
-    const yellow = '#ffb209';
-    const green = '#00825f';
-    box(green, left, .7, front - 1.18, 1.42, .82, 2.39);
-    box(yellow, left, .94, front - 1.15, 1.49, .14, 2.41);
-    box(yellow, left, 1.85, front - 1.18, 1.59, .18, 2.54);
-    box('#263745', left, 1.39, front - .05, 1.33, .79, .08, -.18);
-    box('#3c5965', left, 1.47, front + .004, 1.21, .51, .06, -.18);
-    box(yellow, left, 1.38, front - 2.3, 1.49, .8, .15);
-    box('#303533', left, 1.14, front - 1.87, 1.37, .29, .54);
-    for (const side of [-1, 1]) {
-      const edge = left + side * .69;
-      box(yellow, edge, 1.37, front - .04, .11, .84, .12, -.18);
-      box(metal, edge, 1.41, front - 1.48, .05, .87, .06);
-      round('#191e23', edge, .32, front - 1.88, .59, .19, 0, halfTurn);
-      round('#d6c1a2', edge + side * .12, .32, front - 1.88, .34, .06, 0, halfTurn);
-      round(cream, left + side * .46, .67, front + .05, .19, .1, halfTurn);
-    }
-    round('#191e23', left, .32, front + .03, .61, .21, 0, halfTurn);
-    box(green, left, .53, front + .14, .31, .14, .53);
-    box(yellow, left, .74, front + .07, .39, .13, .05);
-  }
-
   function wire(tools, start, end, drop, flags) {
     const steps = flags ? 21 : 10;
     const colors = ['#ff4d30', '#ffd642', '#1ead92', '#e52f66', '#fff5cd'];
@@ -361,6 +342,8 @@ function buildNeighborhood(scene) {
     const {origin, index, plots} = district;
     const tools = batch(origin, -origin.heading, 125);
     const {box, round} = tools;
+    if (index === 0) shanti.lane(tools);
+    const avenueTree = index === 0 ? shanti.tree : tree;
     for (const plot of plots) {
       house(district, plot, -1);
       if (index !== 2) house(district, plot, 1);
@@ -385,9 +368,9 @@ function buildNeighborhood(scene) {
       }
       for (const depth of (side < 0 ? [-15.4, -37.4] : [-17, -39])) {
         const blossom = index === 2 ? '#f65129' : index === 0 && side === 1 ? '#ff5897' : null;
-        tree(tools, side * 4.33, depth, (side < 0 ? 8.3 : 6.7) + rand(), blossom);
+        avenueTree(tools, side * 4.33, depth, (side < 0 ? 8.3 : 6.7) + rand(), blossom);
       }
-      if (index === 2 || side > 0) tree(tools, side * 4.48, -10, 7.4, index === 2 ? '#ef4728' : null);
+      if (index === 2 || side > 0) avenueTree(tools, side * 4.48, -10, 7.4, index === 2 ? '#ef4728' : null);
     }
     for (const depth of [[-12, -35], [-8, -13, -26, -43], [], [-11, -21, -33, -43], [-8]][index]) {
       wire(tools, new THREE.Vector3(-5.77, 5.95, depth), new THREE.Vector3(5.77, 5.95, depth + 2.5), 1.38, true);
@@ -395,8 +378,6 @@ function buildNeighborhood(scene) {
     for (const depth of [-5.1, -50.9]) {
       for (let stripe = -3; stripe <= 3; stripe++) box('#e7dec5', stripe * .91, .014, depth, .49, .01, 1.38);
     }
-    if (index !== 2) auto(tools, 2.57, [-28, -23, 0, -38, -19][index]);
-    if (index === 1) auto(tools, 2.39, -35);
     tools.finish();
   }
 
@@ -445,124 +426,6 @@ function buildNeighborhood(scene) {
     return Math.sin(index * 32) * .66;
   }
 
-  function movingBatch() {
-    return batch({x: 0, z: 0}, 0, 0, true);
-  }
-
-  function contactShadow(group, width, length) {
-    const shadow = new THREE.Mesh(column, new THREE.MeshBasicMaterial({color: '#322530', transparent: true, opacity: .29, depthWrite: false}));
-    shadow.scale.set(width, .009, length);
-    shadow.position.y = .04;
-    group.add(shadow);
-  }
-
-  function residents() {
-    const neighbors = route.stops.map((stop, index) => {
-      const tools = movingBatch();
-      const {box, round, group} = tools;
-      const outfit = ['#e64155', '#11928b', '#fc8c21', '#2256a0', '#9c3877'][index % 5];
-      const skin = ['#985136', '#c17a49', '#9d5635'][index % 3];
-      const hair = index % 4 === 1 ? '#e4d6b9' : '#2c2026';
-      const scarf = index % 2 === 0;
-      const place = route.move(route.pose(stop.distance), stop.balcony ? .9 : 1.43, stop.balcony ? -5.23 : -4.73);
-      group.position.set(place.x, stop.balcony ? 3.38 : .14, place.z);
-      group.rotation.y = .91 - place.heading;
-      for (const side of [-1, 1]) {
-        box('#362f40', .108 * side, .43, 0, .157, .78, .22);
-        box('#412528', .108 * side, .064, .037, .172, .12, .3);
-        box('#17101c', side * .073, 1.579, .154, .03, .033, .027);
-      }
-      if (scarf) round(outfit, 0, .51, 0, .49, .92);
-      box(outfit, 0, 1.036, 0, .45, .63, .32);
-      if (scarf) box('#ffbd47', 0, 1.064, .18, .126, .65, .04, 0, .51);
-      round(skin, 0, 1.53, 0, .32, .405);
-      round(hair, 0, 1.717, 0, .372, .136);
-      if (scarf) round(hair, 0, 1.592, -.189, .213, .208);
-      else box(hair, 0, 1.48, .161, .146, .038, .015);
-      box('#55261b', 0, 1.438, .151, .073, .018, .022);
-      box(outfit, .28, 1.21, 0, .134, .24, .21, 0, .23);
-      box(skin, .26, 1.065, .178, .116, .126, .37, -.28);
-      round(cream, .26, 1.159, .334, .12, .136);
-      box(outfit, -.298, 1.223, 0, .199, .15, .18, 0, .43);
-      tools.finish();
-      contactShadow(group, .71, .5);
-      const arm = movingBatch();
-      arm.round(skin, 0, .18, 0, .117, .37);
-      arm.box(skin, 0, .425, .026, .138, .164, .086);
-      arm.round(scarf ? '#ffcc41' : metal, 0, .32, 0, .131, .05);
-      arm.finish();
-      group.add(arm.group);
-      arm.group.position.set(-.386, 1.184, 0);
-      return {group, arm: arm.group, stop};
-    });
-    return (travel, time, paper) => {
-      for (const {group, arm, stop} of neighbors) {
-        const ahead = stop.distance - travel;
-        group.visible = ahead > -1 && ahead < 31;
-        if (!group.visible) continue;
-        const age = paper?.number === stop.number && paper.hit && paper.arrival != null ? time - paper.arrival : -1;
-        const wave = age < 0 ? 0 : Math.min(1, age * 6, Math.max(0, (1.8 - age) * 3));
-        arm.rotation.z = (2.85 + .067 * Math.sin(time * 3 + stop.number)) * (1 - wave) + wave * (.44 + Math.sin(age * 19) * .54);
-        arm.rotation.x = -.26 + .45 * wave;
-        group.rotation.z = wave * .1 + .026 * Math.sin(time * 2 + stop.number);
-        group.scale.y = 1 + wave * .046 * Math.abs(Math.sin(age * 9));
-      }
-    };
-  }
-
-  function traffic() {
-    const rickshaw = movingBatch();
-    auto(rickshaw, 0, 1.18);
-    rickshaw.box('#df7c24', 0, 1.185, -.47, .46, .43, .37);
-    rickshaw.round('#8a4935', 0, 1.5, -.46, .288, .312);
-    rickshaw.finish();
-    contactShadow(rickshaw.group, 2, 3.2);
-
-    const {box, round, group, finish} = movingBatch();
-    for (const depth of [-.64, .64]) {
-      round('#1e242c', 0, .298, depth, .558, .145, 0, halfTurn);
-      round('#b6babe', 0, .298, depth, .351, .16, 0, halfTurn);
-    }
-    box('#c53323', 0, .514, -.19, .49, .291, 1.18);
-    box('#222530', 0, .775, -.344, .51, .245, .85);
-    box('#dd4828', 0, .736, .523, .519, .65, .21, -.26);
-    box('#bf221e', 0, .57, .697, .245, .138, .455);
-    round('#fffccc', 0, 1.047, .6, .209, .089, halfTurn);
-    box(metal, 0, 1.02, .49, 1, .076, .08);
-    box('#e7b345', 0, 1.169, -.138, .466, .628, .341, .17);
-    round('#263949', 0, 1.627, -.036, .45, .414);
-    box('#7294a2', 0, 1.624, .156, .352, .173, .102);
-    for (const side of [-1,1]) {
-      box('#33435a', side * .237, .689, .132, .149, .583, .248, .22);
-      box('#e7b345', side * .3, 1.19, .164, .117, .15, .606, .5);
-      round('#8d502c', side * .309, 1.07, .49, .108, .135);
-      round('#d4dbe0', side * .4, .775, -.55, .302, .48);
-      round('#979fa3', side * .4, 1.048, -.55, .213, .086);
-    }
-    finish();
-    contactShadow(group, .94, 2.14);
-    return travel => {
-      const district = route.districts.find(entry => travel < entry.corner);
-      group.visible = rickshaw.group.visible = false;
-      if (!district) return;
-      const along = travel - district.start;
-      const approach = 42 - along * .89 + (district.index % 3) * 5;
-      if (approach >= along - 2 && along > -2) {
-        group.visible = true;
-        const bike = route.move(district.origin, approach, 1.061 + Math.sin(along * .22) * .244);
-        group.position.set(bike.x, .01, bike.z);
-        group.rotation.set(0, -bike.heading, Math.sin(along * .29) * .068, 'YXZ');
-      }
-      const crossing = (district.corner - travel - 6.6) * 2.4;
-      if (district.turn && Math.abs(crossing) < 13) {
-        rickshaw.group.visible = true;
-        const car = route.move(district.origin, route.block + .93, crossing * district.turn);
-        rickshaw.group.position.set(car.x, 0, car.z);
-        rickshaw.group.rotation.y = -car.heading - district.turn * halfTurn;
-      }
-    };
-  }
-
   function petals() {
     const mesh = new THREE.InstancedMesh(crown, material, 88);
     const petal = new THREE.Group();
@@ -608,6 +471,7 @@ function buildNeighborhood(scene) {
   ground.receiveShadow = true;
   scene.add(ground);
   for (const district of route.districts) avenue(district);
+  shanti.bake();
 
   for (let column = -1; column <= 2; column++) {
     for (let row = -3; row <= 0; row++) {
@@ -633,8 +497,8 @@ function buildNeighborhood(scene) {
       tools.finish();
     }
   }
-  const actors = [flock(), residents(), traffic(), petals()];
-  return (travel, time, paper) => {
-    for (const animate of actors) animate(travel, time, paper);
+  const actors = [flock(), petals(), shanti.animate];
+  return (travel, time, paper, response) => {
+    for (const animate of actors) animate(travel, time, paper, response);
   };
 }

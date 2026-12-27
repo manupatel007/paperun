@@ -1,0 +1,11 @@
+export {default as street} from './street.glb';
+export {default as asphalt} from './asphalt_02_diff.jpg';
+export {default as asphaltNormal} from './asphalt_02_nor_gl.jpg';
+export {default as pavement} from './concrete_pavement_diff.jpg';
+export {default as pavementNormal} from './concrete_pavement_nor_gl.jpg';
+export {default as plaster} from './plastered_wall_02_diff.jpg';
+export {default as plasterNormal} from './plastered_wall_02_nor_gl.jpg';
+export {default as brick} from './red_brick_diff.jpg';
+export {default as brickNormal} from './red_brick_nor_gl.jpg';
+export {default as wood} from './wood_table_001_diff.jpg';
+export {default as woodNormal} from './wood_table_001_nor_gl.jpg';

@@ -11,12 +11,14 @@ const total = route.stops.length;
 const results = [];
 const ideal = 8.65;
 const greenWindow = 1.28;
+const reactionHold = 1.18;
 const landings = {
   slide: 'Under the gate!', hook: 'Handle catch!', skip: 'Through the door!',
   bank: 'Doorstep bounce!', rail: 'Rail flip!', loft: 'Over the rail!'
 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let width, height, shot;
+let response = null;
 let mode = 'menu';
 let time = 0;
 let travel = 0;
@@ -62,6 +64,7 @@ function resize() {
   effects.canvas.height = Math.round(height * scale);
   effects.setTransform(scale, 0, 0, scale, 0, 0);
   street.resize(width, height, scale);
+  dialogue.measure();
   art.texture(get('grain'), Math.min(width, 1900), Math.min(height, 1200));
   menuPainted = false;
   draw();
@@ -77,6 +80,9 @@ function updateScore() {
 }
 
 function routeUI(home) {
+  response = null;
+  dialogue.hide();
+  dialogue.silence();
   get('navigation').hidden = home;
   get('rush').hidden = home;
   get('game').classList.toggle('riding', !home);
@@ -101,8 +107,10 @@ function showMenu() {
 
 function showPanel(state) {
   mode = state;
+  dialogue.silence();
   sound.play(false);
   const help = state === 'help';
+  if (help) dialogue.preview(muted);
   const paused = state === 'paused';
   const title = perfects === total ? 'Perfect route!' : hits === total ? 'All delivered!' : 'Route complete';
   get('heading').textContent = help ? 'How to play' : paused ? 'Route paused' : title;
@@ -181,19 +189,22 @@ function contact(goal, hit, offset, rise) {
 }
 
 function watchingLanding() {
-  return landed.length > 0 && time - landed.at(-1).arrival < .61;
+  return response && time - response.at < reactionHold;
 }
 
 function throwPaper(event, aim = 0) {
   if (mode !== 'playing' || shot || watchingLanding() || stopIndex >= total) return;
   const goal = target();
   if (goal.ahead > 16) return;
+  response = null;
+  dialogue.hide();
+  dialogue.silence();
   const errorX = event ? (event.clientX - goal.left) / goal.radius : (ideal - goal.ahead) / 1.45;
   const errorY = event ? (event.clientY - goal.top) / goal.radius : 0;
   const accuracy = Math.hypot(errorX, errorY);
   const hit = goal.ahead <= 13.8 && accuracy <= 1.12;
   const perfect = hit && goal.green && (!event || accuracy <= .65);
-  const error = goal.ahead > 13.8 || (!event && goal.ahead > ideal) ? 'Too early' : event ? 'Off target' : 'Too late';
+  const error = hit ? null : goal.ahead > 13.8 || (!event && goal.ahead > ideal) ? 'Too early' : event ? 'Off target' : 'Too late';
   const offset = Math.max(-2.5, Math.min(2.5, errorX));
   const rise = event ? Math.max(-2, Math.min(2, errorY)) : aim;
   shot = {
@@ -225,6 +236,12 @@ function settle(paper) {
     streak = 0;
   }
   sound.landing(paper, chain, stopIndex === total - 1);
+  response = {
+    index: stopIndex, number: route.stops[stopIndex].number, at: time,
+    kind: paper?.kind ?? 'skipped', still: reducedMotion.matches
+  };
+  const voiceDuration = dialogue.respond(paper, stopIndex, muted);
+  response.recorded = voiceDuration > 0;
   if (paper) landed.push({ ...paper, arrival: time });
   results.push(Boolean(hit));
   shot = null;
@@ -234,29 +251,29 @@ function settle(paper) {
   get('verdict').textContent = verdict;
   get('detail').textContent = detail;
   get('feedback').className = chain ? 'perfect' : hit ? 'hit' : 'miss';
-  get('feedback').classList.toggle('balcony', Boolean(paper?.balcony));
-  messageUntil = time + (chain === 3 ? 1.36 : .91);
-  if (stopIndex === total) finishAt = time + 1.32;
+  messageUntil = time + reactionHold;
+  if (stopIndex === total) finishAt = time + Math.max(2.05, voiceDuration + .2);
   speed = 3.45 + stopIndex * .135;
 }
 
 function step(delta) {
   time += delta;
   if (mode !== 'playing') return;
-  const recent = landed.at(-1);
-  const focus = recent?.hit ? Math.max(0, 1 - (time - recent.arrival) / .65) : 0;
+  const reactionAge = response ? time - response.at : Infinity;
+  const focus = Math.max(0, Math.min(1, (1.12 - reactionAge) / .65));
   const untilNext = (route.stops[stopIndex]?.distance ?? travel) - travel;
   const cruise = Math.max(0, Math.min(1, (untilNext - 14) / 8));
   const rush = chain >= 3 ? 1 : 0;
-  const acceleration = recent ? Math.min(1, (time - recent.arrival) / .96) : 1;
+  const acceleration = Math.min(1, reactionAge / 1.22);
   const throttle = speed + rush * .42 + cruise * acceleration * (2.8 + rush * 1.75);
-  velocity = throttle * (1 - (recent?.perfect ? .86 : .54) * focus);
+  velocity = throttle * (1 - .74 * focus);
   travel += velocity * delta;
   if (cueIndex < route.districts.length && route.districts[cueIndex].corner - travel < 10) {
     sound.streetCue(cueIndex++);
   }
   landed = landed.filter(paper => paper.position - travel > .5);
   if (time >= messageUntil) get('feedback').hidden = true;
+  if (response && (reactionAge >= 1.84 || (!watchingLanding() && untilNext <= 16 && !finishAt))) dialogue.hide();
   if (finishAt) {
     if (time >= finishAt) showPanel('over');
   } else if (shot) {
@@ -396,7 +413,11 @@ function draw() {
   const rider = route.pose(travel);
   const next = route.stops[stopIndex];
   const boost = menu || reducedMotion.matches ? 0 : Math.min(1, Math.max(0, (velocity - 5) / 4));
-  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed, rider, next, boost);
+  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed, rider, next, boost, response);
+  if (response && !get('quip').hidden) {
+    const point = watchingLanding() ? street.speaker?.(response.index) : null;
+    dialogue.position(point, width, height);
+  }
   if (mode === 'playing') sound.ride(velocity, chain);
   if (!menu) navigation(rider, next);
   menuPainted = menu;
@@ -417,6 +438,7 @@ function draw() {
 
 get('audio').onclick = () => {
   muted = !muted;
+  if (muted) dialogue.silence();
   saveSettings();
   updateSound();
   get('audio').blur();
@@ -479,4 +501,8 @@ function frame(now) {
 updateSound();
 showMenu();
 resize();
+street.ready?.catch(error => console.warn('Shanti Nagar asset unavailable:', error.message)).then(() => {
+  menuPainted = false;
+  draw();
+});
 requestAnimationFrame(frame);

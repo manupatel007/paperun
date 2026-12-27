@@ -2,7 +2,9 @@
   "name": "paperun",
   "private": true,
   "scripts": {
-    "build": "esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=three.min.js --legal-comments=eof"
+    "build": "npm run build:three && npm run build:assets",
+    "build:three": "esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=three.min.js --legal-comments=eof",
+    "build:assets": "node assets/models.mjs && esbuild assets/entry.js --bundle --minify --loader:.jpg=dataurl --loader:.glb=binary --format=iife --global-name=ShantiAssets --outfile=shanti-assets.js"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

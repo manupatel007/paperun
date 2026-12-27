@@ -61,6 +61,7 @@
     </section>
     <div id='guide' hidden></div>
     <div id='feedback' role='status' hidden><strong id='verdict'></strong><span id='detail'></span></div>
+    <div id='quip' role='status' hidden></div>
     <dialog aria-labelledby='heading'>
       <h2 id='heading'></h2>
       <div id='instructions'>
@@ -69,6 +70,11 @@
         <p>Aim low to slide under a gate or flip off a rail. Aim high near the centre to catch a handle or clear the railing.</p>
         <p>On green, press <strong>Space</strong> for a standard throw, <strong>&uarr;</strong> for high or <strong>&darr;</strong> for low. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
         <p>Three perfect throws in a row start <strong>Morning Rush</strong>. Earn double points from the third perfect until the chain breaks.</p>
+        <section id='voice-preview' aria-label='Preview recorded reactions'>
+          <strong>Meet the neighbours</strong>
+          <div id='voice-buttons'></div>
+          <small id='voice-tip'>Tap a mood to hear the recording.</small>
+        </section>
       </div>
       <div id='results'>
         <strong id='total'></strong><span id='summary'></span><span id='highlight'></span>
@@ -83,9 +89,14 @@
   <script src='three.min.js'></script>
   <script src='route.js'></script>
   <script src='art.js'></script>
+  <script src='shanti-assets.js'></script>
+  <script src='actors.js'></script>
+  <script src='shanti.js'></script>
   <script src='neighborhood.js'></script>
   <script src='renderer.js'></script>
+  <script src='reactions.js'></script>
   <script src='sound.js'></script>
+  <script src='dialogue.js'></script>
   <script src='game.js'></script>
 </body>
 </html>
