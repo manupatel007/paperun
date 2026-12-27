@@ -37,7 +37,12 @@
       <div class='scores'>
         <div id='record' class='paper'><svg><use href='#trophy'/></svg>Best: <span id='best'>0</span></div>
         <div id='score' class='paper' hidden>0 pts</div>
-        <div id='collected' class='paper' hidden><svg><use href='#news'/></svg><span id='delivered'>0/12</span></div>
+        <div id='collected' class='paper' hidden><svg><use href='#news'/></svg><span id='delivered'></span></div>
+      </div>
+      <div id='rush' hidden>
+        <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M14 2L3 14h8l-1 8 11-13h-8z'/></svg>
+        <span id='chain'>Rush</span>
+        <span id='cells' aria-hidden='true'><i></i><i></i><i></i></span>
       </div>
       <div class='tools'>
         <button class='paper' id='audio' aria-label='Mute sound'><svg><use href='#sound'/></svg></button>
@@ -45,29 +50,42 @@
         <button class='paper' id='stop' aria-label='Pause' hidden><svg><use href='#pause'/></svg></button>
       </div>
     </header>
+    <button id='navigation' aria-label='Pause and open route map' title='Route map (M)' hidden>
+      <canvas id='radar' aria-label='Route map. Gold marks the next delivery, green is delivered and red is missed.'></canvas>
+      <div id='district'></div>
+    </button>
     <section id='menu'>
       <h1><img src='paperun.svg' alt='Paperun' draggable='false'></h1>
       <button id='start' class='action'><svg><use href='#play'/></svg>Start Route</button>
       <div class='hint'>Tap the target or press <kbd>Space</kbd> on green</div>
     </section>
     <div id='guide' hidden></div>
-    <div id='feedback' role='status' hidden></div>
+    <div id='feedback' role='status' hidden><strong id='verdict'></strong><span id='detail'></span></div>
     <dialog aria-labelledby='heading'>
       <h2 id='heading'></h2>
       <div id='instructions'>
-        <p>The motorbike keeps moving. You have one paper for each of 12 homes on the left.</p>
+        <p>Deliver to 15 homes in five neighbourhoods. The bike turns automatically. Tap the map or press <strong>M</strong> to see your route.</p>
         <p>Tap or click inside the gold ring to throw. Aim for the centre as it turns green for a perfect delivery.</p>
         <p>Aim low to slide under a gate or flip off a rail. Aim high near the centre to catch a handle or clear the railing.</p>
         <p>On green, press <strong>Space</strong> for a standard throw, <strong>&uarr;</strong> for high or <strong>&darr;</strong> for low. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
-        <p>Deliveries earn 100 points, perfect throws earn 150. Consecutive hits add a streak bonus.</p>
+        <p>Three perfect throws in a row start <strong>Morning Rush</strong>. Earn double points from the third perfect until the chain breaks.</p>
       </div>
-      <div id='results'><strong id='total'></strong><span id='summary'></span></div>
+      <div id='results'>
+        <strong id='total'></strong><span id='summary'></span><span id='highlight'></span>
+        <canvas id='overview' aria-label='Delivery history across all five neighbourhoods'></canvas>
+        <div class='key'><span>Delivered</span><span>Missed</span><span>Route</span></div>
+      </div>
       <button id='primary' class='action'></button>
       <button id='home'>Main menu</button>
     </dialog>
     <canvas id='grain' aria-hidden='true'></canvas>
   </main>
+  <script src='three.min.js'></script>
+  <script src='route.js'></script>
   <script src='art.js'></script>
+  <script src='neighborhood.js'></script>
+  <script src='renderer.js'></script>
+  <script src='sound.js'></script>
   <script src='game.js'></script>
 </body>
 </html>

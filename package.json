@@ -1,0 +1,11 @@
+{
+  "name": "paperun",
+  "private": true,
+  "scripts": {
+    "build": "esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=three.min.js --legal-comments=eof"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.188.0"
+  }
+}

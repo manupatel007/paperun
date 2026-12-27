@@ -261,49 +261,11 @@ const art = (() => {
     }
 
     function landing(paper, age) {
+      const pose = landingPose(paper, age);
+      if (!pose) return;
       const { kind, direction } = paper;
-      let { across, high, rotation, tilt } = paper;
-      let ahead = paper.position - travel;
-      let hidden = 0;
-      const progress = Math.min(1, age / .55);
-      const glide = 1 - (1 - progress) ** 2;
-      const hop = (duration, peak) => {
-        const phase = Math.min(1, age / duration);
-        return 4 * peak * phase * (1 - phase);
-      };
-
-      if (kind === 'hook') {
-        rotation += direction * (.91 - Math.exp(-age * 6) * (.91 * Math.cos(19 * age) - .42 * Math.sin(19 * age)));
-        high -= .11 * glide;
-      } else if (kind === 'slide') {
-        across -= .6 * glide;
-        ahead += direction * .12 * glide;
-        high += hop(.14, .035);
-        hidden = Math.max(0, (glide - .36) / .64);
-        if (hidden >= 1) return;
-      } else if (kind === 'skip') {
-        across -= .98 * glide;
-        high += hop(.45, .29) + .2 * glide;
-        rotation += .48 * glide;
-        if (progress === 1) return;
-      } else if (kind === 'rail' || kind === 'loft') {
-        const flip = kind === 'rail';
-        const drop = Math.min(1, age / (flip ? .52 : .43));
-        across -= .61 * glide;
-        high += (3.49 - high) * drop ** 2 + (flip ? hop(.52, .39) : 0);
-        rotation += (flip ? Math.PI : .95) * glide;
-        tilt += (.32 - tilt) * glide;
-      } else {
-        const floor = kind === 'bank' ? threshold + .06 : .2;
-        const fall = Math.sqrt(Math.max(0, high - floor) / 6);
-        const bounce = Math.max(0, age - fall);
-        high = Math.max(floor, high - 6 * age ** 2) + Math.max(0, bounce * (1.8 - 10 * bounce));
-        across += (kind === 'bank' ? .41 : .98) * glide;
-        ahead += .27 * glide;
-        rotation += direction * Math.PI * glide;
-        tilt += (.31 - tilt) * Math.min(1, age / Math.max(.1, fall));
-      }
-
+      const { across, high, position, rotation, tilt, hidden, progress } = pose;
+      const ahead = position - travel;
       const point = project(across, high, ahead);
       const size = Math.max(26, point.scale * .54);
       if (point.left < -size || point.left > width + size) return;
@@ -510,17 +472,19 @@ const art = (() => {
         const size = focal * (.05 + .037 * Math.cos(index * 4));
         ctx.drawImage(trees[Math.abs(index % 2)], width * .735 + pan + index * focal * .027 - size / 2, horizon - size + focal * .018, size, size);
       }
-      for (let index = first + 7; index >= first; index--) {
-        const center = index * spacing - travel;
-        building(-1, center, index, landed.find(paper => paper.number === index), time);
-        building(1, center, index);
-        if (index === first + 4 || index === first + 2) {
+      const visible = route.districts.flatMap(district => district.plots).filter(plot => plot.distance > travel - 7 && plot.distance < travel + 76);
+      for (const plot of visible.reverse()) {
+        const center = plot.distance - travel;
+        building(-1, center, plot.number, landed.find(paper => paper.number === plot.number), time);
+        building(1, center, plot.number);
+        if (center > 20) {
           ctx.fillStyle = '#ffebc934';
           ctx.fillRect(0, 0, width, height);
         }
       }
-      for (let index = first + 4; index >= first; index--) {
-        const center = index * spacing - travel;
+      for (const plot of visible) {
+        const index = plot.number;
+        const center = plot.distance - travel;
         roadside(1, center, index + 1);
         roadside(-1, center, index);
         if (index % 3 === 1) rickshaw(center);
@@ -529,5 +493,51 @@ const art = (() => {
     return { draw, project };
   }
 
-  return { texture, street, spacing, oval, folded, gateLayout, handleHeight, railTop, threshold };
+  function landingPose(paper, age) {
+    const { kind, direction } = paper;
+    let { across, high, rotation, tilt } = paper;
+    let position = paper.position;
+    let hidden = 0;
+    const progress = Math.min(1, age / .55);
+    const glide = 1 - (1 - progress) ** 2;
+    const hop = (duration, peak) => {
+      const phase = Math.min(1, age / duration);
+      return 4 * peak * phase * (1 - phase);
+    };
+
+    if (kind === 'hook') {
+      rotation += direction * (.91 - Math.exp(-age * 6) * (.91 * Math.cos(19 * age) - .42 * Math.sin(19 * age)));
+      high -= .11 * glide;
+    } else if (kind === 'slide') {
+      across -= .6 * glide;
+      position += direction * .12 * glide;
+      high += hop(.14, .035);
+      hidden = Math.max(0, (glide - .36) / .64);
+      if (hidden >= 1) return;
+    } else if (kind === 'skip') {
+      across -= .98 * glide;
+      high += hop(.45, .29) + .2 * glide;
+      rotation += .48 * glide;
+      if (progress === 1) return;
+    } else if (kind === 'rail' || kind === 'loft') {
+      const flip = kind === 'rail';
+      const drop = Math.min(1, age / (flip ? .52 : .43));
+      across -= .61 * glide;
+      high += (3.49 - high) * drop ** 2 + (flip ? hop(.52, .39) : 0);
+      rotation += (flip ? Math.PI : .95) * glide;
+      tilt += (.32 - tilt) * glide;
+    } else {
+      const floor = kind === 'bank' ? threshold + .06 : .2;
+      const fall = Math.sqrt(Math.max(0, high - floor) / 6);
+      const bounce = Math.max(0, age - fall);
+      high = Math.max(floor, high - 6 * age ** 2) + Math.max(0, bounce * (1.8 - 10 * bounce));
+      across += (kind === 'bank' ? .41 : .98) * glide;
+      position += .27 * glide;
+      rotation += direction * Math.PI * glide;
+      tilt += (.31 - tilt) * Math.min(1, age / Math.max(.1, fall));
+    }
+    return { across, high, position, rotation, tilt, hidden, progress };
+  }
+
+  return { texture, street, surface, randomSeed, landingPose, oval, folded, gateLayout, handleHeight, railTop, threshold };
 })();

@@ -2,16 +2,21 @@
 
 const get = id => document.getElementById(id);
 const scene = get('scene');
-const ctx = scene.getContext('2d', { alpha: false });
+const street = createStreet(scene);
+const radar = createRadar(get('radar'));
+const overview = createRadar(get('overview'), true);
 const dialog = document.querySelector('dialog');
 const effects = get('flight').getContext('2d');
-const total = 12;
+const total = route.stops.length;
+const results = [];
 const ideal = 8.65;
+const greenWindow = 1.28;
 const landings = {
   slide: 'Under the gate!', hook: 'Handle catch!', skip: 'Through the door!',
   bank: 'Doorstep bounce!', rail: 'Rail flip!', loft: 'Over the rail!'
 };
-let width, height, street, engine, shot;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let width, height, shot;
 let mode = 'menu';
 let time = 0;
 let travel = 0;
@@ -19,24 +24,27 @@ let stopIndex = 0;
 let hits = 0;
 let perfects = 0;
 let streak = 0;
+let chain = 0;
+let longestChain = 0;
+let velocity = 0;
+let cueIndex = 0;
 let score = 0;
 let speed = 3.45;
 let landed = [];
 let messageUntil = 0;
 let finishAt = 0;
 let menuPainted = false;
-let audio;
 let record = 0;
 let muted = false;
 
 try {
-  record = Number(localStorage.getItem('paperun.routeBest')) || 0;
+  record = Number(localStorage.getItem('paperun.rushBest')) || 0;
   muted = localStorage.getItem('paperun.muted') === 'true';
 } catch {}
 
 function saveSettings() {
   try {
-    localStorage.setItem('paperun.routeBest', record);
+    localStorage.setItem('paperun.rushBest', record);
     localStorage.setItem('paperun.muted', muted);
   } catch {}
 }
@@ -46,52 +54,15 @@ function updateSound() {
   get('audio').querySelector('use').setAttribute('href', muted ? '#mute' : '#sound');
 }
 
-function tone(start, end, length = .13, delay = 0) {
-  if (muted || !window.AudioContext) return;
-  audio ??= new AudioContext();
-  if (audio.state === 'suspended') audio.resume();
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  const when = audio.currentTime + delay;
-  oscillator.type = 'triangle';
-  oscillator.frequency.setValueAtTime(start, when);
-  oscillator.frequency.exponentialRampToValueAtTime(end, when + length);
-  gain.gain.setValueAtTime(.001, when);
-  gain.gain.linearRampToValueAtTime(.105, when + .008);
-  gain.gain.exponentialRampToValueAtTime(.001, when + length);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(when);
-  oscillator.stop(when + length);
-}
-
-function motor() {
-  if (!audio) return;
-  if (!engine) {
-    const hum = audio.createOscillator();
-    const filter = audio.createBiquadFilter();
-    const volume = audio.createGain();
-    hum.type = 'sawtooth';
-    filter.frequency.value = 180;
-    volume.gain.value = 0;
-    hum.connect(filter).connect(volume).connect(audio.destination);
-    hum.start();
-    engine = { hum, volume };
-  }
-  engine.volume.gain.setTargetAtTime(mode === 'playing' && !muted ? .028 : 0, audio.currentTime, .06);
-  engine.hum.frequency.setTargetAtTime(34 + speed * 6, audio.currentTime, .32);
-}
-
 function resize() {
   width = innerWidth;
   height = innerHeight;
   const scale = Math.min(2, devicePixelRatio, 2200 / width);
-  for (const layer of [ctx, effects]) {
-    layer.canvas.width = Math.round(width * scale);
-    layer.canvas.height = Math.round(height * scale);
-    layer.setTransform(scale, 0, 0, scale, 0, 0);
-  }
+  effects.canvas.width = Math.round(width * scale);
+  effects.canvas.height = Math.round(height * scale);
+  effects.setTransform(scale, 0, 0, scale, 0, 0);
+  street.resize(width, height, scale);
   art.texture(get('grain'), Math.min(width, 1900), Math.min(height, 1200));
-  street = art.street(ctx, width, height);
   menuPainted = false;
   draw();
 }
@@ -99,9 +70,16 @@ function resize() {
 function updateScore() {
   get('score').textContent = score + ' pts';
   get('delivered').textContent = `${hits}/${total}`;
+  get('chain').textContent = chain >= 3 ? 'Rush 2\u00d7' : 'Rush';
+  get('rush').classList.toggle('active', chain >= 3);
+  get('rush').setAttribute('aria-label', chain >= 3 ? 'Double points active' : `${chain} of 3 perfect throws to double points`);
+  Array.from(get('cells').children).forEach((cell, index) => cell.classList.toggle('lit', chain > index));
 }
 
 function routeUI(home) {
+  get('navigation').hidden = home;
+  get('rush').hidden = home;
+  get('game').classList.toggle('riding', !home);
   get('menu').hidden = get('record').hidden = get('info').hidden = get('shade').hidden = !home;
   get('stop').hidden = get('score').hidden = get('collected').hidden = get('guide').hidden = home;
   get('feedback').hidden = true;
@@ -112,23 +90,26 @@ function routeUI(home) {
 function showMenu() {
   dialog.close();
   mode = 'menu';
-  travel = art.spacing * 3 - 7.25;
+  travel = route.stops[0].distance - 7.25;
   shot = null;
   landed = [];
   stopIndex = 0;
-  motor();
+  sound.play(false);
   routeUI(true);
   document.activeElement.blur();
 }
 
 function showPanel(state) {
   mode = state;
-  motor();
+  sound.play(false);
   const help = state === 'help';
   const paused = state === 'paused';
-  get('heading').textContent = help ? 'How to play' : paused ? 'Route paused' : 'Route complete';
+  const title = perfects === total ? 'Perfect route!' : hits === total ? 'All delivered!' : 'Route complete';
+  get('heading').textContent = help ? 'How to play' : paused ? 'Route paused' : title;
   get('instructions').hidden = !help;
   get('results').hidden = help;
+  dialog.classList.toggle('with-map', !help);
+  if (!help) overview(route.pose(travel), travel, results);
   get('primary').textContent = help ? 'Start Route' : paused ? 'Resume' : 'Ride Again';
   get('total').textContent = score + ' pts';
   const newBest = state === 'over' && score > record;
@@ -138,44 +119,45 @@ function showPanel(state) {
   }
   const best = newBest ? 'New best!' : `Best: ${record}`;
   get('summary').textContent = `${hits}/${total} delivered  \u00b7  ${perfects} perfect  \u00b7  ${best}`;
+  get('highlight').textContent = longestChain >= 3 ? `Longest perfect chain: ${longestChain}` : 'Chain 3 perfect throws for double points';
   dialog.showModal();
 }
 
-function resume() {
+function resume(restart = false) {
   dialog.close();
   mode = 'playing';
   document.activeElement.blur();
-  motor();
+  sound.play(!muted, restart);
 }
 
 function startRoute() {
-  travel = art.spacing * 3 - 15.4;
+  travel = route.stops[0].distance - 15.4;
+  results.length = 0;
   speed = 3.45;
   shot = null;
   landed = [];
   hits = perfects = score = streak = stopIndex = messageUntil = finishAt = 0;
-  tone(420, 680);
-  tone(610, 910, .18, .12);
-  resume();
+  chain = longestChain = cueIndex = 0;
+  velocity = speed;
+  resume(true);
   routeUI(false);
   draw();
 }
 
 function target() {
-  const number = stopIndex + 3;
-  const balcony = [2, 4, 5, 8, 10, 11].includes(stopIndex);
+  const { number, balcony, distance } = route.stops[stopIndex];
   const across = balcony ? -4.61 : -5.48;
   const high = balcony ? 4.73 : 1.16;
-  const ahead = number * art.spacing - travel;
+  const ahead = distance - travel;
   const screen = street.project(across, high, ahead);
   const radius = Math.max(24, Math.min(screen.scale * .68, height * .078));
-  const green = Math.abs(ahead - ideal) <= 1.28;
-  return { ...screen, radius, green, ahead, across, high, number, balcony };
+  const green = Math.abs(ahead - ideal) <= greenWindow;
+  return { ...screen, radius, green, ahead, across, high, number, balcony, distance };
 }
 
 function contact(goal, hit, offset, rise) {
   const { number, balcony } = goal;
-  const center = number * art.spacing;
+  const center = goal.distance;
   const direction = offset < 0 ? -1 : 1;
   const position = center + offset * 1.02;
   const low = rise > .18 || (Math.abs(rise) <= .18 && number % 2 === 1);
@@ -205,65 +187,74 @@ function watchingLanding() {
 function throwPaper(event, aim = 0) {
   if (mode !== 'playing' || shot || watchingLanding() || stopIndex >= total) return;
   const goal = target();
+  if (goal.ahead > 16) return;
   const errorX = event ? (event.clientX - goal.left) / goal.radius : (ideal - goal.ahead) / 1.45;
   const errorY = event ? (event.clientY - goal.top) / goal.radius : 0;
   const accuracy = Math.hypot(errorX, errorY);
   const hit = goal.ahead <= 13.8 && accuracy <= 1.12;
-  const perfect = hit && goal.green && accuracy <= .65;
+  const perfect = hit && goal.green && (!event || accuracy <= .65);
   const error = goal.ahead > 13.8 || (!event && goal.ahead > ideal) ? 'Too early' : event ? 'Off target' : 'Too late';
   const offset = Math.max(-2.5, Math.min(2.5, errorX));
   const rise = event ? Math.max(-2, Math.min(2, errorY)) : aim;
   shot = {
-    release: time, duration: goal.balcony ? .52 : .43, speed, hit, perfect, error,
+    release: time, duration: goal.balcony ? .52 : .43, speed: velocity, hit, perfect, error,
     number: goal.number, balcony: goal.balcony, direction: offset < 0 ? -1 : 1,
     ...contact(goal, hit, offset, rise)
   };
-  tone(290, 80, .15);
+  sound.launch();
 }
 
 function settle(paper) {
   const hit = paper?.hit;
-  let message = paper?.error ?? 'Missed stop';
+  const previous = chain;
+  chain = paper?.perfect ? chain + 1 : 0;
+  longestChain = Math.max(chain, longestChain);
+  let verdict = paper?.error ?? 'Missed stop';
+  let detail = previous >= 3 ? 'Rush ended' : stopIndex === total - 1 ? 'End of route' : 'Next paper ready';
   if (hit) {
     hits++;
     if (paper.perfect) perfects++;
-    const reward = (paper.perfect ? 150 : 100) + Math.min(5, streak) * 10;
+    const base = (paper.perfect ? 150 : 100) + Math.min(5, streak) * 10;
+    const reward = chain >= 3 ? base * 2 : base;
     score += reward;
     streak++;
-    message = `${landings[paper.kind]} +${reward}`;
-    if (streak > 1) message += `  \u00b7  ${streak} in a row`;
-    if (paper.kind === 'hook' || paper.kind === 'rail') {
-      tone(1590, 1390, .21);
-      tone(2230, 2150, .16, .04);
-    } else {
-      tone(175, 62, .1);
-      tone(paper.kind === 'slide' ? 680 : 195, 78, .16, .12);
-    }
-    tone(720, paper.perfect ? 1480 : 1020, .23, .26);
+    verdict = chain === 3 ? 'Morning Rush!' : chain ? 'Perfect!' : 'Delivered!';
+    const combo = chain >= 3 ? `${chain} perfect \u00b7 ` : previous >= 3 ? 'Rush ended \u00b7 ' : '';
+    detail = `${combo}${landings[paper.kind]}  +${reward}`;
   } else {
     streak = 0;
-    tone(205, 100, .23);
   }
+  sound.landing(paper, chain, stopIndex === total - 1);
   if (paper) landed.push({ ...paper, arrival: time });
+  results.push(Boolean(hit));
   shot = null;
   stopIndex++;
   updateScore();
   get('feedback').hidden = false;
-  get('feedback').textContent = message;
-  get('feedback').className = hit ? 'hit' : 'miss';
+  get('verdict').textContent = verdict;
+  get('detail').textContent = detail;
+  get('feedback').className = chain ? 'perfect' : hit ? 'hit' : 'miss';
   get('feedback').classList.toggle('balcony', Boolean(paper?.balcony));
-  messageUntil = time + .98;
+  messageUntil = time + (chain === 3 ? 1.36 : .91);
   if (stopIndex === total) finishAt = time + 1.32;
-  speed = 3.45 + stopIndex * .17;
-  motor();
+  speed = 3.45 + stopIndex * .135;
 }
 
 function step(delta) {
   time += delta;
   if (mode !== 'playing') return;
   const recent = landed.at(-1);
-  const focus = recent?.hit ? Math.max(0, 1 - (time - recent.arrival) / .72) : 0;
-  travel += speed * delta * (1 - .8 * focus);
+  const focus = recent?.hit ? Math.max(0, 1 - (time - recent.arrival) / .65) : 0;
+  const untilNext = (route.stops[stopIndex]?.distance ?? travel) - travel;
+  const cruise = Math.max(0, Math.min(1, (untilNext - 14) / 8));
+  const rush = chain >= 3 ? 1 : 0;
+  const acceleration = recent ? Math.min(1, (time - recent.arrival) / .96) : 1;
+  const throttle = speed + rush * .42 + cruise * acceleration * (2.8 + rush * 1.75);
+  velocity = throttle * (1 - (recent?.perfect ? .86 : .54) * focus);
+  travel += velocity * delta;
+  if (cueIndex < route.districts.length && route.districts[cueIndex].corner - travel < 10) {
+    sound.streetCue(cueIndex++);
+  }
   landed = landed.filter(paper => paper.position - travel > .5);
   if (time >= messageUntil) get('feedback').hidden = true;
   if (finishAt) {
@@ -276,7 +267,8 @@ function step(delta) {
 function marker(goal, menu) {
   const { left, top, radius } = goal;
   const far = goal.ahead > 13.8;
-  const color = far ? '#ffffff' : goal.green ? '#44ffab' : '#ffbd22';
+  const late = goal.ahead < ideal - greenWindow;
+  const color = far ? '#ffffff' : goal.green ? '#44ffab' : late ? '#ff8751' : '#ffbd22';
   effects.save();
   effects.translate(left, top);
   effects.shadowColor = '#0b1619ae';
@@ -290,13 +282,25 @@ function marker(goal, menu) {
   effects.lineWidth = 1.75;
   effects.strokeStyle = '#fff';
   effects.stroke();
-  effects.globalAlpha = .5;
+  const closing = Math.max(0, Math.min(1, (goal.ahead - ideal - greenWindow) / (13.8 - ideal - greenWindow)));
+  const countdown = Math.max(0, Math.min(1, (goal.ahead - ideal + greenWindow) / (greenWindow * 2)));
+  effects.lineWidth = goal.green ? 3.5 : 2;
+  effects.globalAlpha = goal.green ? 1 : .76;
   effects.beginPath();
-  effects.arc(0, 0, radius + 7 + 4 * Math.sin(time * 5), 0, 2 * Math.PI);
+  const outside = radius + 7 + closing * radius * .72;
+  effects.arc(0, 0, outside, -Math.PI / 2, Math.PI * (2 * countdown - .5));
   effects.stroke();
+  if (goal.green) {
+    effects.fillStyle = color;
+    for (let tick = 0; tick < 4; tick++) {
+      effects.rotate(Math.PI / 2);
+      effects.fillRect(radius + 11, -2, 9, 4);
+    }
+  }
   effects.restore();
   if (!menu) {
-    const instruction = far ? 'Get ready' : goal.green ? 'Throw now!' : 'Tap the ring';
+    get('guide').classList.toggle('now', goal.green);
+    const instruction = far ? 'Get ready' : goal.green ? 'Throw now!' : late ? 'Last chance!' : 'Aim for green';
     const hint = `${stopIndex + 1}/${total}  \u00b7  ${goal.balcony ? 'Balcony' : 'Gate'}  \u00b7  ${instruction}`;
     if (get('guide').textContent !== hint) get('guide').textContent = hint;
   }
@@ -325,22 +329,90 @@ function flight(paper) {
   art.folded(effects, position.left, position.top, size, rotation, tilt, pivot);
 }
 
+function navigation(rider, next) {
+  radar(rider, travel, results);
+  const district = route.districts[rider.index];
+  if (get('district').textContent !== district.name) get('district').textContent = district.name;
+  if (!next || next.distance - travel <= 16) return;
+  get('guide').classList.remove('now');
+  const remaining = district.corner - travel;
+  const turn = district.turn > 0 ? '\u21b1 Right' : '\u21b0 Left';
+  const text = rider.lean ? `Entering ${route.districts[Math.floor(stopIndex / 3)].name}`
+    : district.turn && remaining < 16 ? `${turn} in ${Math.ceil(remaining)} m` : `Next delivery in ${Math.ceil(next.distance - travel)} m`;
+  if (get('guide').textContent !== text) get('guide').textContent = text;
+}
+
+function impact(paper) {
+  const age = time - paper.arrival;
+  if (!paper.hit || age > .48) return;
+  const center = street.project(paper.across, paper.high, paper.position - travel);
+  const size = Math.max(24, Math.min(center.scale * .46, height * .07));
+  const phase = age / .48;
+  effects.save();
+  effects.translate(center.left, center.top);
+  effects.globalAlpha = (1 - phase) ** 2;
+  effects.lineWidth = 3;
+  effects.strokeStyle = paper.perfect ? '#fff6b0' : '#fff';
+  effects.beginPath();
+  effects.arc(0, 0, size * (.48 + 1.65 * Math.sqrt(phase)), 0, Math.PI * 2);
+  effects.stroke();
+  if (paper.perfect) {
+    effects.globalAlpha = 1 - phase;
+    effects.translate(0, size * phase ** 2 * .76);
+    for (let ray = 0; ray < 16; ray++) {
+      effects.rotate(Math.PI / 8);
+      const distance = size * (.52 + (ray % 3 + 2) * (1 - (1 - phase) ** 3) * .57);
+      effects.fillStyle = ['#ffce1e', '#fffdef', '#ff902a', '#85ffcc'][ray % 4];
+      effects.fillRect(distance, -2, size * (.3 - phase * .22), 4);
+    }
+  }
+  effects.restore();
+}
+
+function slipstream(strength) {
+  if (strength <= 0) return;
+  effects.save();
+  effects.translate(width * .55, height * .49);
+  effects.lineWidth = 2;
+  effects.beginPath();
+  for (let index = 0; index < 31; index++) {
+    const angle = index * 2.4;
+    const phase = (time * 2.3 + index * .53) % 1;
+    const left = Math.cos(angle) * width;
+    const top = Math.sin(angle) * height;
+    const start = .47 + phase * .32;
+    effects.moveTo(left * start, top * start);
+    effects.lineTo(left * (start + .086), top * (start + .086));
+  }
+  effects.globalAlpha = .27 * strength;
+  effects.strokeStyle = chain >= 3 ? '#ffe98f' : '#fff';
+  effects.stroke();
+  effects.restore();
+}
+
 function draw() {
   const menu = mode === 'menu' || mode === 'help';
   const recent = shot || landed.at(-1);
-  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed);
+  const rider = route.pose(travel);
+  const next = route.stops[stopIndex];
+  const boost = menu || reducedMotion.matches ? 0 : Math.min(1, Math.max(0, (velocity - 5) / 4));
+  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed, rider, next, boost);
+  if (mode === 'playing') sound.ride(velocity, chain);
+  if (!menu) navigation(rider, next);
   menuPainted = menu;
   effects.clearRect(0, 0, width, height);
-  const motion = menu ? 0 : Math.sin(time * 22) * 1.4 + Math.sin(time * 5) * 2;
-  get('bike').style.transform = `translateY(${motion}px)`;
+  slipstream(boost);
+  if (!reducedMotion.matches && recent?.arrival != null) impact(recent);
+  const motion = menu || reducedMotion.matches ? 0 : Math.sin(time * 22) * 1.4 + Math.sin(travel * 1.7) * (2 + boost);
+  get('bike').style.transform = `translateY(${motion + boost * 11}px) rotate(${rider.lean * 4}deg)`;
   const age = recent ? time - recent.release : 2;
   const lift = age < .11 ? age / .11 : Math.max(0, 1 - (age - .11) * 6);
   const lower = age < .11 ? 0 : Math.min(1, (age - .11) * 8, Math.max(0, (1.19 - age) * 5));
   get('hand').classList.toggle('empty', age >= .085 && age < .46);
   get('hand').style.transform = `translate(${lift * 10}%,${lower * 115 - lift * 21}%) rotate(${Math.sin(time * 2) * 1.4 + lift * 17}deg)`;
   if (!menu) get('guide').hidden = Boolean(shot || finishAt || watchingLanding());
-  if (shot) flight(shot);
-  else if (stopIndex < total && !watchingLanding()) marker(target(), menu);
+  if (shot && !street.physicalPaper) flight(shot);
+  if (!shot && next && next.distance - travel <= 16 && !watchingLanding()) marker(target(), menu);
 }
 
 get('audio').onclick = () => {
@@ -348,14 +420,14 @@ get('audio').onclick = () => {
   saveSettings();
   updateSound();
   get('audio').blur();
-  tone(420, 640);
-  motor();
+  sound.play(mode === 'playing' && !muted);
 };
 get('info').onclick = () => showPanel('help');
 get('start').onclick = startRoute;
 get('stop').onclick = () => {
   if (mode === 'playing') showPanel('paused');
 };
+get('navigation').onclick = get('stop').onclick;
 get('primary').onclick = () => mode === 'paused' ? resume() : startRoute();
 get('home').onclick = showMenu;
 dialog.oncancel = event => {
@@ -370,11 +442,11 @@ scene.onpointerdown = event => {
 };
 window.onkeydown = event => {
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-  if (event.code === 'Escape' || event.code === 'KeyP') {
+  if (['Escape', 'KeyP', 'KeyM'].includes(event.code)) {
     if (mode === 'playing') {
       event.preventDefault();
       showPanel('paused');
-    } else if (mode === 'paused' && event.code === 'KeyP') resume();
+    } else if (mode === 'paused' && event.code !== 'Escape') resume();
     return;
   }
   if (!['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) return;
@@ -389,7 +461,9 @@ window.onblur = () => {
 window.onresize = resize;
 let lastFrame;
 function frame(now) {
-  let remaining = Math.min(.08, (now - (lastFrame ?? now)) / 1000);
+  const milliseconds = now - (lastFrame ?? now);
+  if (mode === 'playing') street.adapt?.(milliseconds);
+  let remaining = Math.min(.1, milliseconds / 1000);
   lastFrame = now;
   if (mode !== 'paused' && mode !== 'over') {
     while (remaining > 0) {
