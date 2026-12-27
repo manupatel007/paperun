@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no'>
+  <meta name='theme-color' content='#9ed8de'>
+  <title>Paperun | Morning Delivery</title>
+  <link rel='stylesheet' href='style.css'>
+</head>
+<body>
+  <svg class='symbols' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>
+    <symbol id='sound' viewBox='0 0 24 24'><path d='M3 9h4l5-4v14l-5-4H3z' fill='currentColor'/><path d='M16 8q4 4 0 8m3-11q7 7 0 14'/></symbol>
+    <symbol id='mute' viewBox='0 0 24 24'><path d='M3 9h4l5-4v14l-5-4H3z' fill='currentColor'/><path d='m16 9 6 6m0-6-6 6'/></symbol>
+    <symbol id='help' viewBox='0 0 24 24'><path stroke-width='3.2' d='M7.5 8a4.6 4.6 0 1 1 7 3.9Q12 13 12 14.7M12 19.5v.1'/></symbol>
+    <symbol id='pause' viewBox='0 0 24 24'><path stroke-width='5' d='M8 5v14M16 5v14'/></symbol>
+    <symbol id='play' viewBox='0 0 24 24'><path fill='currentColor' d='M5 4q0-2.7 2.4-1.3l14 8q2.2 1.3 0 2.6l-14 8Q5 22.7 5 20Z'/></symbol>
+    <symbol id='trophy' viewBox='0 0 28 28'>
+      <path stroke='#e28b1e' stroke-width='2.5' d='M7 6H2.5q0 8 8 8m10-8h5.5q0 8-8 8'/>
+      <path fill='#e8891b' stroke='none' d='M12 14h4v5l4 4v2H8v-2l4-4z'/>
+      <path fill='#ffbf24' stroke='none' d='M6 3h16q0 15-8 15T6 3M7 23h14v3H7z'/>
+      <path fill='#ffe57d' stroke='none' d='M6 3h16L9 16Q6 12 6 3'/>
+    </symbol>
+    <symbol id='news' viewBox='0 0 24 24'><path d='M3 5h15v13q0 2 2 2H5q-2 0-2-2zM18 9h4v9q0 2-2 2M7 10h7M7 14h7'/></symbol>
+  </svg>
+  <main id='game'>
+    <canvas id='scene' aria-label='Ride a motorbike down a residential lane and deliver newspapers to marked gates and balconies.'></canvas>
+    <div id='cockpit' aria-hidden='true'>
+      <img id='bike' src='bike.svg' alt='' draggable='false'>
+      <div id='hand'>
+        <img src='hand.svg' alt='' draggable='false'>
+        <img src='hand.svg#empty' alt='' draggable='false'>
+      </div>
+    </div>
+    <canvas id='flight' aria-hidden='true'></canvas>
+    <div id='shade'></div>
+    <header>
+      <div class='scores'>
+        <div id='record' class='paper'><svg><use href='#trophy'/></svg>Best: <span id='best'>0</span></div>
+        <div id='score' class='paper' hidden>0 pts</div>
+        <div id='collected' class='paper' hidden><svg><use href='#news'/></svg><span id='delivered'>0/12</span></div>
+      </div>
+      <div class='tools'>
+        <button class='paper' id='audio' aria-label='Mute sound'><svg><use href='#sound'/></svg></button>
+        <button class='paper' id='info' aria-label='How to play'><svg><use href='#help'/></svg></button>
+        <button class='paper' id='stop' aria-label='Pause' hidden><svg><use href='#pause'/></svg></button>
+      </div>
+    </header>
+    <section id='menu'>
+      <h1><img src='paperun.svg' alt='Paperun' draggable='false'></h1>
+      <button id='start' class='action'><svg><use href='#play'/></svg>Start Route</button>
+      <div class='hint'>Tap the target or press <kbd>Space</kbd> on green</div>
+    </section>
+    <div id='guide' hidden></div>
+    <div id='feedback' role='status' hidden></div>
+    <dialog aria-labelledby='heading'>
+      <h2 id='heading'></h2>
+      <div id='instructions'>
+        <p>The motorbike keeps moving. You have one paper for each of 12 homes on the left.</p>
+        <p>Tap or click inside the gold ring to throw. Aim for the centre as it turns green for a perfect delivery.</p>
+        <p>Aim low to slide under a gate or flip off a rail. Aim high near the centre to catch a handle or clear the railing.</p>
+        <p>On green, press <strong>Space</strong> for a standard throw, <strong>&uarr;</strong> for high or <strong>&darr;</strong> for low. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
+        <p>Deliveries earn 100 points, perfect throws earn 150. Consecutive hits add a streak bonus.</p>
+      </div>
+      <div id='results'><strong id='total'></strong><span id='summary'></span></div>
+      <button id='primary' class='action'></button>
+      <button id='home'>Main menu</button>
+    </dialog>
+    <canvas id='grain' aria-hidden='true'></canvas>
+  </main>
+  <script src='art.js'></script>
+  <script src='game.js'></script>
+</body>
+</html>
