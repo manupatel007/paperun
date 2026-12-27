@@ -1,10 +1,14 @@
-# Paperun 1.4.2 — Neighbourhood Voices
+# Paperun 1.5.0 — Special Deliveries
 
 Extract the ZIP and open `index.html` in a browser. No installation, server or internet connection is required. Use WebGL 2 with hardware acceleration for animated residents, pedestrians and 3D traffic. The Canvas fallback uses simpler scenery and still shows dialogue.
 
 The question mark on the main menu opens all 12 voice previews. Meera, Raman, Lata and Arjun each have three original recordings: regular deliveries (happy), perfect throws (amazed), and misses (sad). They apply at both gates and balconies. Reaction bubbles show the mood, not a transcript. The game uses no speech synthesis or online voice service.
 
 Tap the centre of a green ring or press Space to throw. Up and Down aim high or low. Press M for the route map and P or Escape to pause. Three perfect deliveries in a row unlock double points.
+
+For a skill throw, swipe or drag upward from anywhere on the street. A short stroke skims low; a longer stroke adds height. Steer left or right and flick faster for more reach and spin. When the dotted path looks right, release. Return to your starting point to cancel. On a keyboard, hold X to charge a shot and release to throw; Escape cancels. The bike slows briefly while aiming but does not stop.
+
+Five homes marked with diamonds have optional requests. Match the gold marker and release on “Locked!” for a 250-point bonus. Other successful skill throws earn 50 extra points. Bonuses are added after the Rush multiplier. Normal deliveries still score as before.
 
 ## Rebuilding from source
 

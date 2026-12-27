@@ -200,6 +200,10 @@ const sound = (() => {
       note(210, 82, .1, .32, 0, 'triangle');
       rustle(610, 240, .17, .26);
     } else {
+      if (paper.special) {
+        note(1046.5, 1046.5, .066, .23, .24);
+        note(1568, 1568, .056, .36, .34);
+      }
       if (paper.kind === 'hook' || paper.kind === 'rail') {
         note(1590, 1390, .088, .21);
         note(2230, 2150, .066, .16, .04);

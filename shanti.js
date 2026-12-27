@@ -370,6 +370,7 @@ function buildShanti(scene, software) {
     home, frontage, lane, tree, bake,
     animate: (...args) => cast?.animate(...args),
     speaker: (...args) => cast?.speaker(...args),
+    hand: index => cast?.hand(index),
     ready: Promise.all(loading)
   };
 }

@@ -152,8 +152,8 @@ function createStreet(canvas) {
 
   function newspaper(paper, time) {
     parcel.visible = false;
-    if (!paper || time - paper.release < .085) return;
-    const progress = clamp((time - paper.release - .085) / (paper.duration - .085));
+    if (!paper || time - paper.release < throwing.windup) return;
+    const progress = clamp((time - paper.release - throwing.windup) / (paper.duration - throwing.windup));
     const pose = paper.arrival == null ? paper : art.landingPose(paper, time - paper.arrival);
     if (!pose || pose.position < travel) return;
     const finish = point(pose.across + (paper.kind === 'hook' ? .032 : 0), pose.high, pose.position);
@@ -163,16 +163,27 @@ function createStreet(canvas) {
       releasePoint.applyMatrix4(camera.matrixWorld);
     }
     parcel.visible = true;
-    parcel.position.copy(releasePoint).lerp(finish, progress);
     const skim = paper.kind === 'slide' || paper.kind === 'skip';
-    parcel.position.y += 4 * progress * (1 - progress) * (skim ? .34 : paper.balcony ? .64 : .84);
+    if (paper.launch && !paper.arrival) {
+      const path = throwing.trajectory(paper, progress);
+      parcel.position.copy(point(path.across, path.high, path.position)).lerp(releasePoint, (1 - progress) ** 5);
+    } else {
+      parcel.position.copy(releasePoint).lerp(finish, progress);
+      parcel.position.y += 4 * progress * (1 - progress) * (skim ? .34 : paper.balcony ? .64 : .84);
+    }
+    const caught = paper.kind === 'catch' || paper.kind === 'sixer';
+    if (caught) {
+      const hand = shanti.hand(paper.index);
+      if (hand) parcel.position.lerp(hand, smooth((progress - .72) / .28));
+    }
     const heading = route.pose(pose.position).heading;
     const face = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - heading, 0));
-    parcel.quaternion.copy(camera.quaternion).slerp(face, progress ** 3);
-    parcel.rotateZ(-progress * (Math.PI * 2 + pose.rotation));
+    parcel.quaternion.copy(camera.quaternion).slerp(face, progress ** 3 * (caught ? .44 : 1));
+    parcel.rotateZ(-progress * (Math.PI * 2 * (paper.spin ?? 1) + pose.rotation));
     if (skim) parcel.rotateX(-1.41 * progress ** 3);
+    if (paper.kind === 'tray') parcel.rotateX(-1.45 * progress ** 3);
     const tilt = skim ? 1 : 1 + (pose.tilt - 1) * progress ** 3;
-    const size = .44 + .32 * progress;
+    const size = .44 + (caught ? .04 : .32) * progress;
     const hidden = pose.hidden || 0;
     parcel.scale.set(size * (1 - hidden), size * tilt, 1);
     if (paper.kind === 'hook') parcel.translateX(paper.direction * size * .19 * progress ** 3);

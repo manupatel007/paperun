@@ -169,6 +169,7 @@ function streetCast(scene, collection, shadow) {
     const breath = Math.sin(time * 2.15 + stop.number);
     const sip = (stop.number % 2 === 0 ? ease((ahead - 9.5) / 1.6) * ease((15 - ahead) / 2) : 0);
     const toast = cheer * (kind === 'hook' || kind === 'loft' ? 1 : .36);
+    const signal = stop.request && age < 0 && !arriving ? ease((16 - ahead) / 3) : 0;
 
     body.rotation.x = .025 * breath + .34 * stoop + .084 * gait - .15 * shrug - .084 * watch;
     body.rotation.z = .058 * Math.sin(step) * gait + .081 * cheer * wave - .097 * shrug;
@@ -184,6 +185,27 @@ function streetCast(scene, collection, shadow) {
     const lift = sip * 1.12 + toast * .79 + .27 * shrug;
     chai.rotation.set(-lift, -.13 - sip * .23, .11 + shrug * .37, 'YXZ');
     cup.rotation.x = lift * .94 - .23 * sip - body.rotation.x;
+    if (signal) {
+      const low = stop.request.kind === 'slide';
+      const reach = stop.request.kind === 'sixer' || stop.request.kind === 'catch';
+      arm.rotation.z -= signal * (low ? .58 : 1.02);
+      palm.rotation.x += (low ? -.18 : -2.23) * signal;
+      palm.rotation.z += signal * (reach ? .79 + .41 * Math.sin(time * 9) : 1.52);
+    }
+    const caught = paper?.number === stop.number && (paper.kind === 'sixer' || paper.kind === 'catch');
+    if (caught) {
+      const leap = paper.kind === 'sixer';
+      const elapsed = time - paper.release - paper.duration;
+      const reach = ease((elapsed + .37) / .37);
+      const tuck = ease((elapsed - .09) / .45);
+      const jump = leap ? Math.max(0, 1 - (elapsed / .32) ** 2) : 0;
+      person.position.y += jump * .24;
+      body.rotation.z = -.21 * jump;
+      body.rotation.x = .11 * tuck;
+      arm.rotation.z = -.84 - reach * (leap ? .61 : .18) + tuck * 1.59;
+      palm.rotation.set(.43 + tuck * .39, 0, .74 + tuck * .36);
+      for (const leg of actor.legs) leg.shin.rotation.x += .76 * jump;
+    }
   }
 
   function animate(travel, time, paper, response) {
@@ -195,5 +217,8 @@ function streetCast(scene, collection, shadow) {
     const position = neighbors[index].head.getWorldPosition(new THREE.Vector3()).project(camera);
     return {left:(1 + position.x) * width / 2, top:(1 - position.y) * height / 2};
   }
-  return {animate, speaker};
+  function hand(index) {
+    return neighbors[index].palm.localToWorld(new THREE.Vector3(0, .321, .054));
+  }
+  return {animate, speaker, hand};
 }

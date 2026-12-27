@@ -279,7 +279,7 @@ const art = (() => {
       ctx.restore();
     }
 
-    function building(side, center, number, paper, time) {
+    function building(side, center, number, paper, time, request) {
       const index = Math.abs(number + (side > 0 ? 3 : 0));
       const [paint, accent, timber] = paints[index % paints.length];
       const start = center - spacing / 2;
@@ -328,6 +328,18 @@ const art = (() => {
       wall(back, center + .4, 3.61, .7, 1.92, '#533d31');
       if (side > 0) wall(back, start, 0, spacing, roof, '#26314e55');
       ledge(side, center - 2.14, .12, 4.28, .64, threshold - .12, '#a39b93');
+      if (request?.kind === 'catch' || request?.kind === 'sixer') {
+        const hand = project(request.across, request.high, center + request.offset);
+        const feet = project(-4.48, .15, center + 1.43);
+        const size = feet.scale;
+        const shoulder = {left: feet.left, top: feet.top - 1.24 * size};
+        line(feet, shoulder, '#303648', size * .31);
+        line({left: feet.left, top: feet.top - .65 * size}, shoulder, request.kind === 'sixer' ? '#2463a5' : '#c03255', size * .46);
+        oval(ctx, '#4c2f2a', feet.left, shoulder.top - size * .28, size * .161);
+        oval(ctx, '#bc7855', feet.left, shoulder.top - size * .237, size * .132);
+        line(shoulder, hand, '#b8754f', size * .1);
+        oval(ctx, '#c98b62', hand.left, hand.top, size * .084);
+      }
       if (paper && !paper.balcony) landing(paper, time - paper.arrival);
       if (detail) {
         for (const edge of [-1, 1]) {
@@ -341,6 +353,10 @@ const art = (() => {
       ledge(side, center - 2.44, 6.11, 4.88, 1.16, .2, paint);
       const rail = side * 4.54;
       if (index % 3 === 1) clothes(rail, center);
+      if (request?.kind === 'tray') {
+        wall(request.across, center + request.offset - .57, request.high - .1, 1.16, .1, '#ffbc36');
+        wall(request.across, center + request.offset + .37, request.high, .17, .2, '#fff4ce');
+      }
       if (paper?.balcony) landing(paper, time - paper.arrival);
       ledge(side, center - 2.3, 3.07, 4.6, 1.06, .3, accent);
       wall(rail, center - 2.3, 3.37, 4.6, .2, paint);
@@ -475,7 +491,7 @@ const art = (() => {
       const visible = route.districts.flatMap(district => district.plots).filter(plot => plot.distance > travel - 7 && plot.distance < travel + 76);
       for (const plot of visible.reverse()) {
         const center = plot.distance - travel;
-        building(-1, center, plot.number, landed.find(paper => paper.number === plot.number), time);
+        building(-1, center, plot.number, landed.find(paper => paper.number === plot.number), time, plot.request);
         building(1, center, plot.number);
         if (center > 20) {
           ctx.fillStyle = '#ffebc934';
@@ -519,6 +535,12 @@ const art = (() => {
       high += hop(.45, .29) + .2 * glide;
       rotation += .48 * glide;
       if (progress === 1) return;
+    } else if (kind === 'catch' || kind === 'sixer') {
+      high -= (kind === 'sixer' ? .53 : .18) * glide;
+      rotation += .5 * glide;
+    } else if (kind === 'tray') {
+      high += hop(.2, .085);
+      rotation *= 1 - glide;
     } else if (kind === 'rail' || kind === 'loft') {
       const flip = kind === 'rail';
       const drop = Math.min(1, age / (flip ? .52 : .43));

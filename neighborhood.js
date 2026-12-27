@@ -284,6 +284,15 @@ function buildNeighborhood(scene, shanti) {
       }
     }
     box(cream, 0, roof - .07, .58, 4.8, .21, 1.38);
+    if (side < 0 && plot.request?.kind === 'tray') {
+      const {offset, high, across} = plot.request;
+      const depth = 5.8 + across;
+      box('#b27b42', offset, high - .075, depth, 1.09, .12, .63);
+      box('#ffd257', offset, high - .035, depth + .31, 1.11, .09, .06);
+      for (const edge of [-1,1]) round(metal, offset + edge * .42, 3.86, depth, .07, .99);
+      round(cream, offset + .45, high + .09, depth, .16, .21);
+      round('#804025', offset + .45, high + .198, depth, .14, .009);
+    }
     for (const edge of [-1, 1]) {
       garden(tools, edge * 2.28, .14, .85, 1.1, number % 2 ? '#ef4067' : '#ffb521');
       box(accent, edge * 5.32, roof / 2, .07, .26, roof, .15);

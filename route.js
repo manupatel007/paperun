@@ -11,6 +11,13 @@ const route = (() => {
   ];
   const stops = [];
   const residents = ['Meera', 'Raman', 'Lata', 'Arjun'];
+  const requests = new Map([
+    [1, { kind: 'hook', title: 'Hook the handle', across: -5.6, high: 1.27, offset: .19 }],
+    [3, { kind: 'sixer', title: 'High catch', across: -4.86, high: 1.99, offset: 1.06 }],
+    [6, { kind: 'slide', title: 'Under the gate', across: -5, high: .3, offset: 0 }],
+    [10, { kind: 'tray', title: 'Beside the chai', across: -4.91, high: 4.42, offset: -.54 }],
+    [12, { kind: 'catch', title: 'Hand delivery', across: -4.76, high: 1.42, offset: 1.08 }]
+  ]);
   const segments = [];
   const curb = 3.65;
   let distance = 0;
@@ -41,6 +48,7 @@ const route = (() => {
       const address = { number, distance: start + along, balcony: [5, 7, 8, 11, 13, 14, 16].includes(number) };
       if (lot) {
         address.resident = residents[stops.length % residents.length];
+        address.request = requests.get(stops.length);
         stops.push(address);
       }
       return { ...address, along };
@@ -66,7 +74,7 @@ const route = (() => {
   }
   const parks = [{x: 84, z: -84, size: 45}, {x: 28, z: -28, size: 45}];
   const path = Array.from({length: Math.floor(distance) + 1}, (_, at) => pose(at));
-  return { block, curb, lanes, parks, districts, stops, move, pose, path };
+  return { block, curb, lanes, parks, districts, stops, move, pose, path, requestCount: requests.size };
 })();
 
 function createRadar(canvas, overview = false) {
@@ -120,7 +128,22 @@ function createRadar(canvas, overview = false) {
     line(route.path.slice(split), '#ffb530', 3.2);
     homes.forEach((home, index) => {
       const current = index === results.length;
-      const color = current ? '#ffc43b' : index >= results.length ? '#f4f4e9' : results[index] ? '#55efac' : '#ff7063';
+      const result = results[index];
+      const color = current ? '#ffc43b' : !result ? '#f4f4e9' : result.hit ? '#55efac' : '#ff7063';
+      if (route.stops[index].request) {
+        pen.save();
+        pen.translate(home.x, home.z);
+        pen.rotate(Math.PI / 4);
+        const half = current ? 4.4 : 3.27;
+        pen.fillStyle = !result || result.special ? '#ffcf50' : color;
+        pen.fillRect(-half, -half, 2 * half, 2 * half);
+        pen.strokeStyle = '#142d38';
+        pen.lineWidth = 1.27;
+        pen.strokeRect(-half, -half, 2 * half, 2 * half);
+        if (result?.special || current) circle(0, 0, 1.54, result ? '#086c4b' : '#68421e');
+        pen.restore();
+        return;
+      }
       circle(home.x, home.z, current ? 4.7 : 3.24, '#192d38');
       circle(home.x, home.z, current ? 3.7 : 2.35, color);
       if (current) circle(home.x, home.z, 1.39, '#68421e');

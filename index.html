@@ -57,8 +57,12 @@
     <section id='menu'>
       <h1><img src='paperun.svg' alt='Paperun' draggable='false'></h1>
       <button id='start' class='action'><svg><use href='#play'/></svg>Start Route</button>
-      <div class='hint'>Tap the target or press <kbd>Space</kbd> on green</div>
+      <div class='hint'>Tap or <kbd>Space</kbd> on green &nbsp;·&nbsp; Swipe up for tricks</div>
     </section>
+    <div id='request' hidden>
+      <svg viewBox='0 0 24 24' aria-hidden='true'><path d='m12 2 10 10-10 10L2 12z'/><circle cx='12' cy='12' r='3'/></svg>
+      <span id='task'></span><strong id='bounty'></strong>
+    </div>
     <div id='guide' hidden></div>
     <div id='feedback' role='status' hidden><strong id='verdict'></strong><span id='detail'></span></div>
     <div id='quip' class='recorded' role='status' hidden></div>
@@ -66,9 +70,10 @@
       <h2 id='heading'></h2>
       <div id='instructions'>
         <p>Deliver to 15 homes in five neighbourhoods. The bike turns automatically. Tap the map or press <strong>M</strong> to see your route.</p>
-        <p>Tap or click inside the gold ring to throw. Aim for the centre as it turns green for a perfect delivery.</p>
-        <p>Aim low to slide under a gate or flip off a rail. Aim high near the centre to catch a handle or clear the railing.</p>
-        <p>On green, press <strong>Space</strong> for a standard throw, <strong>&uarr;</strong> for high or <strong>&darr;</strong> for low. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
+        <p>Tap the ring or press <strong>Space</strong> on green. Use <strong>&uarr;</strong> or <strong>&darr;</strong> for high or low throws.</p>
+        <p><strong>Skill throw · +50</strong><br>Swipe or drag up anywhere. Move sideways to steer, farther up for height, faster for reach. Follow the dots and release. Return to the start to cancel.</p>
+        <p><strong>Special request · +250 instead</strong><br>Once per neighbourhood, aim for the gold diamond. Release on “Locked!” or play it safe with a normal delivery.</p>
+        <p>On keyboard, hold <strong>X</strong> to cycle through heights and release to throw. Press <strong>Esc</strong> to cancel aiming, or <strong>P</strong> to pause.</p>
         <p>Three perfect throws in a row start <strong>Morning Rush</strong>. Earn double points from the third perfect until the chain breaks.</p>
         <section id='voice-preview' aria-label='Preview recorded reactions'>
           <strong>Meet the neighbours</strong>
@@ -78,6 +83,7 @@
       </div>
       <div id='results'>
         <strong id='total'></strong><span id='summary'></span><span id='highlight'></span>
+        <span id='specials'></span>
         <canvas id='overview' aria-label='Delivery history across all five neighbourhoods'></canvas>
         <div class='key'><span>Delivered</span><span>Missed</span><span>Route</span></div>
       </div>
@@ -89,6 +95,7 @@
   <script src='three.min.js'></script>
   <script src='route.js'></script>
   <script src='art.js'></script>
+  <script src='throwing.js'></script>
   <script src='shanti-assets.js'></script>
   <script src='actors.js'></script>
   <script src='shanti.js'></script>
