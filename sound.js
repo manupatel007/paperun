@@ -171,10 +171,30 @@ const sound = (() => {
     }
   }
 
-  function launch() {
+  function eventCue(id) {
+    if (!running) return;
+    if (id === 'dog') {
+      for (const delay of [0, .205]) {
+        note(398, 119, .092, .145, delay, 'sawtooth');
+        rustle(660, 220, .14, .15, delay);
+      }
+    } else if (id === 'auto') {
+      for (const pitch of [395,495]) note(pitch, pitch * .95, .038, .26, 0, 'triangle');
+    } else {
+      const pitch = id === 'spray' ? 4900 : 1170;
+      rustle(pitch, pitch * .42, .13, .8);
+      rustle(pitch * .78, pitch * .6, .11, .83, .38);
+    }
+  }
+
+  function launch(cinematic) {
     if (!running) return;
     rustle(2600, 5400, .2, .09);
     rustle(1900, 310, .29, .28, .075);
+    if (cinematic) {
+      note(132, 48, .16, .72, .11);
+      rustle(390, 3300, .17, 1.1, .18);
+    }
   }
 
   function passBy() {
@@ -200,7 +220,7 @@ const sound = (() => {
       note(210, 82, .1, .32, 0, 'triangle');
       rustle(610, 240, .17, .26);
     } else {
-      if (paper.special) {
+      if (paper.special || paper.streetBonus) {
         note(1046.5, 1046.5, .066, .23, .24);
         note(1568, 1568, .056, .36, .34);
       }
@@ -221,5 +241,5 @@ const sound = (() => {
     });
   }
 
-  return {play, ride, launch, streetCue, landing, passBy, say, silenceVoice, voiceLevel};
+  return {play, ride, launch, eventCue, streetCue, landing, passBy, say, silenceVoice, voiceLevel};
 })();

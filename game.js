@@ -23,6 +23,11 @@ let width, height, shot;
 let gesture = null;
 let requestsMet = 0;
 let skillPoints = 0;
+let events = new Map();
+let eventsWon = 0;
+let streetPoints = 0;
+let lastHighlight = -4;
+let highlights = 0;
 let response = null;
 let mode = 'menu';
 let time = 0;
@@ -45,13 +50,13 @@ let record = 0;
 let muted = false;
 
 try {
-  record = Number(localStorage.getItem('paperun.rushBest')) || 0;
+  record = Number(localStorage.getItem('paperun.streetBest') ?? localStorage.getItem('paperun.rushBest')) || 0;
   muted = localStorage.getItem('paperun.muted') === 'true';
 } catch {}
 
 function saveSettings() {
   try {
-    localStorage.setItem('paperun.rushBest', record);
+    localStorage.setItem('paperun.streetBest', record);
     localStorage.setItem('paperun.muted', muted);
   } catch {}
 }
@@ -88,6 +93,9 @@ function updateScore() {
 function routeUI(home) {
   cancelGesture();
   get('request').hidden = true;
+  get('film').hidden = true;
+  get('game').style.setProperty('--focus', 0);
+  get('game').classList.remove('trick');
   response = null;
   dialogue.hide();
   get('navigation').hidden = home;
@@ -136,6 +144,7 @@ function showPanel(state) {
   get('summary').textContent = `${hits}/${total} delivered  \u00b7  ${perfects} perfect  \u00b7  ${best}`;
   get('highlight').textContent = longestChain >= 3 ? `Longest perfect chain: ${longestChain}` : 'Chain 3 perfect throws for double points';
   get('specials').textContent = `Requests ${requestsMet}/${route.requestCount}  \u00b7  Skill bonus +${skillPoints}`;
+  get('events').textContent = `Street events ${eventsWon}/${streetEvents.count}  \u00b7  Bonus +${streetPoints}`;
   dialog.showModal();
 }
 
@@ -155,6 +164,9 @@ function startRoute() {
   hits = perfects = score = streak = stopIndex = messageUntil = finishAt = 0;
   chain = longestChain = cueIndex = 0;
   requestsMet = skillPoints = 0;
+  events = streetEvents.schedule(events);
+  eventsWon = streetPoints = highlights = 0;
+  lastHighlight = -4;
   velocity = speed;
   resume(true);
   routeUI(false);
@@ -169,7 +181,7 @@ function target() {
   const screen = street.project(across, high, ahead);
   const radius = Math.max(24, Math.min(screen.scale * .68, height * .078));
   const green = Math.abs(ahead - ideal) <= greenWindow;
-  return { ...screen, radius, green, ahead, across, high, number, balcony, distance, request, resident };
+  return { ...screen, radius, green, ahead, across, high, number, balcony, distance, request, resident, event: events.get(stopIndex) };
 }
 
 function contact(goal, hit, offset, rise) {
@@ -208,8 +220,18 @@ function canThrow() {
 function launch(paper) {
   response = null;
   dialogue.hide();
-  shot = { ...paper, release: time, speed: velocity, index: stopIndex };
-  sound.launch();
+  const event = events.get(stopIndex);
+  const streetBonus = streetEvents.reward(event, paper);
+  const firstRush = chain === 2 && highlights === 0;
+  const trick = paper.perfect && (paper.special || streetBonus > 0 || firstRush);
+  const cinematic = trick && stopIndex - lastHighlight >= 3 && highlights < 3 && !reducedMotion.matches;
+  if (cinematic) {
+    lastHighlight = stopIndex;
+    highlights++;
+    get('shot-name').textContent = streetBonus ? event.title : paper.special ? landings[paper.kind] : 'Morning Rush!';
+  }
+  shot = { ...paper, release: time, speed: velocity, index: stopIndex, cinematic, streetBonus, event };
+  sound.launch(cinematic);
 }
 
 function throwPaper(event, aim = 0, goal) {
@@ -250,7 +272,7 @@ function updateGesture(event) {
 }
 
 function predict(goal) {
-  const input = throwing.input(gesture, performance.now(), goal.request);
+  const input = throwing.input(gesture, performance.now(), goal);
   return throwing.solve(goal, input, velocity, ideal);
 }
 
@@ -283,13 +305,19 @@ function settle(paper) {
     const extra = paper.special ? throwing.bonus : paper.launch ? throwing.skill : 0;
     if (paper.special) requestsMet++;
     skillPoints += extra;
-    const reward = (chain >= 3 ? base * 2 : base) + extra;
+    const eventReward = paper.streetBonus || 0;
+    if (eventReward) eventsWon++;
+    streetPoints += eventReward;
+    const reward = (chain >= 3 ? base * 2 : base) + extra + eventReward;
     score += reward;
     streak++;
     verdict = chain === 3 ? 'Morning Rush!' : chain ? 'Perfect!' : 'Delivered!';
     const combo = chain >= 3 ? `${chain} perfect \u00b7 ` : previous >= 3 ? 'Rush ended \u00b7 ' : '';
     detail = `${combo}${landings[paper.kind]}  +${reward}`;
-    if (paper.special) {
+    if (paper.streetBonus) {
+      verdict = paper.event.title;
+      detail = `${paper.perfect ? 'Legendary!' : 'Street bonus'} +${eventReward}  \u00b7  ${reward} pts`;
+    } else if (paper.special) {
       verdict = landings[paper.kind];
       detail = `Request +${extra}  \u00b7  ${reward} pts`;
     } else if (paper.launch) {
@@ -306,7 +334,7 @@ function settle(paper) {
   const voiceDuration = dialogue.respond(paper, stopIndex, muted);
   response.recorded = voiceDuration > 0;
   if (paper) landed.push({ ...paper, arrival: time });
-  results.push({hit: Boolean(hit), special: Boolean(paper?.special)});
+  results.push({hit: Boolean(hit), special: Boolean(paper?.special), event: Boolean(paper?.streetBonus)});
   shot = null;
   stopIndex++;
   updateScore();
@@ -314,22 +342,29 @@ function settle(paper) {
   get('verdict').textContent = verdict;
   get('detail').textContent = detail;
   get('feedback').className = chain ? 'perfect' : hit ? 'hit' : 'miss';
-  get('feedback').classList.toggle('special', Boolean(paper?.special));
+  get('feedback').classList.toggle('special', Boolean(paper?.special || paper?.streetBonus));
   messageUntil = time + reactionHold;
   if (stopIndex === total) finishAt = time + Math.max(2.05, voiceDuration + .2);
   speed = 3.45 + stopIndex * .135;
 }
 
 function step(delta) {
+  const focusShot = shot || landed.at(-1);
+  if (mode === 'playing' && !reducedMotion.matches) delta *= 1 - .69 * streetEvents.focus(focusShot, time);
   time += delta;
   if (mode !== 'playing') return;
   const reactionAge = response ? time - response.at : Infinity;
   const focus = Math.max(0, Math.min(1, (1.12 - reactionAge) / .65));
   const untilNext = (route.stops[stopIndex]?.distance ?? travel) - travel;
+  const event = events.get(stopIndex);
+  if (event && !event.announced && untilNext <= 16 && !shot && !watchingLanding()) {
+    event.announced = true;
+    sound.eventCue(event.id);
+  }
   const cruise = Math.max(0, Math.min(1, (untilNext - 14) / 8));
   const rush = chain >= 3 ? 1 : 0;
   const acceleration = Math.min(1, reactionAge / 1.22);
-  const throttle = speed + rush * .42 + cruise * acceleration * (2.8 + rush * 1.75);
+  const throttle = speed + rush * .42 + cruise * acceleration * (2.8 + rush * 1.75) + streetEvents.boost(event, untilNext);
   velocity = throttle * (1 - .74 * focus);
   const aiming = gesture?.active && performance.now() - gesture.start < aimAssistMs;
   travel += velocity * delta * (aiming ? .38 : 1);
@@ -384,7 +419,7 @@ function marker(goal, menu, aiming) {
   if (!menu && !aiming) {
     get('guide').classList.toggle('now', goal.green);
     const instruction = far ? 'Get ready' : goal.green ? 'Throw now!' : late ? 'Last chance!' : 'Aim for green';
-    const hint = goal.request ? 'Swipe up or hold X' : `${stopIndex + 1}/${total}  \u00b7  ${goal.balcony ? 'Balcony' : 'Gate'}  \u00b7  ${instruction}`;
+    const hint = goal.request ? 'Swipe up or hold X' : goal.event?.wind ? 'Swipe or hold X' : `${stopIndex + 1}/${total}  \u00b7  ${goal.balcony ? 'Balcony' : 'Gate'}  \u00b7  ${instruction}`;
     if (get('guide').textContent !== hint) get('guide').textContent = hint;
   }
 }
@@ -393,11 +428,17 @@ function aimGuide(goal) {
   const plan = gesture?.active && !gesture.cancel ? predict(goal) : null;
   if (gesture) gesture.preview = plan;
   const request = goal.request;
-  const locked = plan?.special;
+  const event = goal.event;
+  const locked = plan?.special || streetEvents.reward(event, plan) > 0;
   const color = locked ? '#ffe062' : plan?.hit ? '#74ffcc' : '#ff8a63';
-  if (request) {
-    const task = `${goal.resident} · ${request.title}`;
+  if (request || event) {
+    const direction = event?.wind ? (event.wind > 0 ? ' \u2192' : ' \u2190') : '';
+    const task = event ? `${event.name}${direction} · ${event.tip}` : `${goal.resident} · ${request.title}`;
     if (get('task').textContent !== task) get('task').textContent = task;
+    const topPrize = event?.id === 'dog' || (plan ? plan.perfect : goal.green);
+    const bounty = `+${event ? streetEvents.prize(topPrize) : throwing.bonus}`;
+    if (get('bounty').textContent !== bounty) get('bounty').textContent = bounty;
+    get('request').classList.toggle('event', Boolean(event));
     get('request').classList.toggle('locked', Boolean(locked));
   }
   if (!gesture?.active) return;
@@ -464,7 +505,7 @@ function flight(paper) {
   const skim = paper.kind === 'slide' || paper.kind === 'skip';
   const arc = Math.min(height * (skim ? .11 : paper.balcony ? .15 : .24), width * .3);
   const point = fraction => paper.launch ? projectFlight(paper, fraction) : ({
-    left: start.left + (end.left - start.left) * fraction + Math.sin(fraction * Math.PI) * width * .092,
+    left: start.left + (end.left - start.left) * fraction + Math.sin(fraction * Math.PI) * width * (.092 - (paper.event?.wind || 0) * .12),
     top: start.top + (end.top - start.top) * fraction - arc * 4 * fraction * (1 - fraction)
   });
   for (let index = 1; index <= 7; index++) {
@@ -545,8 +586,15 @@ function draw() {
   const recent = shot || landed.at(-1);
   const rider = route.pose(travel);
   const next = route.stops[stopIndex];
+  const event = menu ? null : events.get(watchingLanding() ? response.index : stopIndex);
+  const focus = menu || reducedMotion.matches ? 0 : streetEvents.focus(recent, time);
+  if (focus > 0 || !get('film').hidden) {
+    get('game').style.setProperty('--focus', focus);
+    get('game').classList.toggle('trick', focus > 0);
+    get('film').hidden = focus === 0;
+  }
   const boost = menu || reducedMotion.matches ? 0 : Math.min(1, Math.max(0, (velocity - 5) / 4));
-  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed, rider, next, boost, response);
+  if (!menu || !menuPainted) street.draw(travel, time, !menu, recent, landed, rider, next, boost, response, event, focus);
   if (response && !get('quip').hidden) {
     const point = watchingLanding() ? street.speaker?.(response.index) : null;
     dialogue.position(point, width, height);
@@ -555,7 +603,11 @@ function draw() {
   if (!menu) navigation(rider, next);
   menuPainted = menu;
   effects.clearRect(0, 0, width, height);
-  slipstream(boost);
+  slipstream(boost * (1 - focus));
+  if (event?.wind && !reducedMotion.matches) {
+    const {strength} = streetEvents.motion(event, travel);
+    if (strength > 0) streetEvents.windStreaks(effects, width, height, time, event.wind, strength);
+  }
   if (!reducedMotion.matches && recent?.arrival != null) impact(recent);
   const motion = menu || reducedMotion.matches ? 0 : Math.sin(time * 22) * 1.4 + Math.sin(travel * 1.7) * (2 + boost);
   get('bike').style.transform = `translateY(${motion + boost * 11}px) rotate(${rider.lean * 4}deg)`;
@@ -567,7 +619,7 @@ function draw() {
   const aiming = Boolean(gesture?.active);
   get('game').classList.toggle('aiming', aiming);
   const targeting = !shot && next && next.distance - travel <= 16 && !watchingLanding();
-  get('request').hidden = menu || !targeting || !next.request;
+  get('request').hidden = menu || !targeting || !(next.request || event);
   if (!menu) get('guide').hidden = Boolean(shot || finishAt || watchingLanding());
   if (shot && !street.physicalPaper) flight(shot);
   if (targeting) {
@@ -598,9 +650,16 @@ dialog.oncancel = event => {
   if (mode === 'paused') resume();
   else showMenu();
 };
+function skipTrick() {
+  const paper = shot || landed.at(-1);
+  if (mode !== 'playing' || !paper?.cinematic || time > paper.release + paper.duration + .35) return false;
+  paper.cinematic = false;
+  return true;
+}
 scene.onpointerdown = event => {
   if (event.button !== 0 || !event.isPrimary) return;
   if (mode === 'menu') return startRoute();
+  if (skipTrick()) return;
   if (gesture || !canThrow()) return;
   gesture = {
     pointer: event.pointerId, index: stopIndex, start: event.timeStamp, moved: event.timeStamp,
@@ -641,6 +700,7 @@ window.onkeydown = event => {
   if (!['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) return;
   if (event.code === 'Space' && document.activeElement.tagName === 'BUTTON') return;
   event.preventDefault();
+  if (event.code === 'Space' && skipTrick()) return;
   if (mode === 'menu') startRoute();
   else throwPaper(null, event.code === 'ArrowUp' ? -.5 : event.code === 'ArrowDown' ? .5 : 0);
 };
@@ -669,7 +729,6 @@ function frame(now) {
 }
 
 updateSound();
-get('bounty').textContent = `+${throwing.bonus}`;
 showMenu();
 resize();
 street.ready?.catch(error => console.warn('Shanti Nagar asset unavailable:', error.message)).then(() => {

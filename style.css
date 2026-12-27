@@ -14,6 +14,25 @@ body {
 #grain, #cockpit, #flight, #shade, #guide, #feedback { pointer-events: none; }
 #grain { mix-blend-mode: soft-light; opacity: .12; }
 #shade { background: linear-gradient(#18202c5c, transparent 58%, #14182726); }
+#film {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--focus);
+  color: #fff8dd;
+  background: radial-gradient(ellipse at center, transparent 44%, #0e151c69), linear-gradient(#101b23 8%, transparent 8% 92%, #101b23 92%);
+}
+#cockpit, #navigation, .scores, #rush { opacity: calc(1 - var(--focus, 0)); }
+.shot-label, .skip-shot { position: absolute; left: 0; right: 0; text-align: center; }
+.shot-label { top: 0; height: 8%; display: flex; align-items: center; justify-content: center; gap: 1em; }
+.shot-label span { font-size: clamp(10px, 1.5vmin, 16px); color:#ffc14f; letter-spacing: .18em; }
+.shot-label strong { font: italic 900 clamp(15px, 3.3vmin, 32px)/1 system-ui, sans-serif; }
+.skip-shot { bottom: 0; line-height: 8vh; font-size: clamp(11px, 1.65vmin, 17px); }
+@media (max-width: 560px) {
+  .shot-label { right: 108px; gap: .18em; flex-direction: column; }
+  .shot-label strong { font-size: clamp(13px,4vw,18px); }
+}
+#game.trick #navigation { pointer-events: none; }
 #cockpit img { filter: none; }
 #cockpit > * { position: absolute; bottom: -1.5%; }
 #hand img:last-child { position: absolute; inset: 0; visibility: hidden; }
@@ -131,9 +150,14 @@ body {
   pointer-events: none;
 }
 #request strong { color: #52340a; background: #ffd459; padding: .04em .36em; border-radius: 5px; }
+#request:not(.event) svg:nth-child(2), #request.event svg:first-child { display: none; }
+#request.event { background: #51243e; color:#fff3dd; border-color:#ff9678; }
+#request.event svg { fill: #ffbc5a; stroke: #ffbc5a; }
+#request.event strong { background:#ffb384; }
 #request.locked { color: #fffce3; background: #116449; border-color: #86febb; }
 #feedback.special { color: #ffd854; }
-#specials { display: block; font-weight: 700; font-size: .92em; margin: .25em 0; }
+#specials, #events { display: block; font-weight: 700; font-size: .92em; margin: .25em 0; }
+#events { color: #984429; }
 #scene { touch-action: none; }
 #game.aiming #scene { cursor: grabbing; }
 #game.aiming #navigation { pointer-events: none; }

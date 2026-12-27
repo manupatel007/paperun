@@ -32,6 +32,10 @@
       </div>
     </div>
     <canvas id='flight' aria-hidden='true'></canvas>
+    <div id='film' aria-hidden='true' hidden>
+      <div class='shot-label'><span>TRICK SHOT</span><strong id='shot-name'></strong></div>
+      <span class='skip-shot'>Tap or Space to skip</span>
+    </div>
     <div id='shade'></div>
     <header>
       <div class='scores'>
@@ -61,6 +65,7 @@
     </section>
     <div id='request' hidden>
       <svg viewBox='0 0 24 24' aria-hidden='true'><path d='m12 2 10 10-10 10L2 12z'/><circle cx='12' cy='12' r='3'/></svg>
+      <svg viewBox='0 0 24 24' aria-hidden='true'><path d='m13 2-9 12h7l-1 8 10-13h-8z'/></svg>
       <span id='task'></span><strong id='bounty'></strong>
     </div>
     <div id='guide' hidden></div>
@@ -75,6 +80,7 @@
         <p><strong>Special request · +250 instead</strong><br>Once per neighbourhood, aim for the gold diamond. Release on “Locked!” or play it safe with a normal delivery.</p>
         <p>On keyboard, hold <strong>X</strong> to cycle through heights and release to throw. Press <strong>Esc</strong> to cancel aiming, or <strong>P</strong> to pause.</p>
         <p>Three perfect throws in a row start <strong>Morning Rush</strong>. Earn double points from the third perfect until the chain breaks.</p>
+        <p><strong>Street events</strong><br>Three surprise challenges per run. Follow the lightning cue for +150, or +500 on perfect. A normal delivery still counts. Tap or press Space to skip a trick-shot close-up.</p>
         <section id='voice-preview' aria-label='Preview recorded reactions'>
           <strong>Meet the neighbours</strong>
           <div id='voice-buttons'></div>
@@ -84,6 +90,7 @@
       <div id='results'>
         <strong id='total'></strong><span id='summary'></span><span id='highlight'></span>
         <span id='specials'></span>
+        <span id='events'></span>
         <canvas id='overview' aria-label='Delivery history across all five neighbourhoods'></canvas>
         <div class='key'><span>Delivered</span><span>Missed</span><span>Route</span></div>
       </div>
@@ -96,6 +103,7 @@
   <script src='route.js'></script>
   <script src='art.js'></script>
   <script src='throwing.js'></script>
+  <script src='street-events.js'></script>
   <script src='shanti-assets.js'></script>
   <script src='actors.js'></script>
   <script src='shanti.js'></script>

@@ -140,6 +140,7 @@ const art = (() => {
     const sine = Math.sin(angle);
     let horizon = height * .49;
     let pan = 0;
+    let zoom = 1;
     const sky = gradient(ctx, 0, horizon, '#69acdf', '#fff5d7');
     const paving = gradient(ctx, horizon, height, '#b7a690', '#635c5a');
     const trees = [foliage(43), foliage(555)];
@@ -147,7 +148,7 @@ const art = (() => {
     let eye = 1.66;
     function project(across, high, ahead) {
       const depth = Math.max(.4, ahead * cosine - across * sine);
-      const scale = focal / depth;
+      const scale = focal * zoom / depth;
       return { left: width / 2 + pan + (ahead * sine + across * cosine) * scale, top: horizon + (eye - high) * scale, scale };
     }
 
@@ -403,8 +404,8 @@ const art = (() => {
       }
     }
 
-    function rickshaw(ahead) {
-      const base = project(2.38, 0, ahead);
+    function rickshaw(ahead, across = 2.38) {
+      const base = project(across, 0, ahead);
       if (ahead < 2 || base.left > width + 2 * base.scale) return;
       ctx.save();
       ctx.translate(base.left, base.top);
@@ -457,11 +458,62 @@ const art = (() => {
       }
     }
 
-    function draw(distance, time, riding, follow, landed) {
+    function drawEvent(event, time) {
+      const {gap, strength, auto, dog} = streetEvents.motion(event, travel);
+      if (!strength) return;
+      if (event.id === 'auto') rickshaw(auto, -2.46);
+      if (event.id === 'laundry') {
+        line(project(-4.03,6,gap-3),project(-4.03,6,gap+3),'#503d33',2);
+        ['#198878','#ffb224','#bf3047','#fbf6dc','#1776ad'].forEach((color,index) => {
+          const left = gap - 2.56 + index * 1.07;
+          const flutter = Math.sin(index+time*5) * .16;
+          const low = 4.91 + index%2*.26;
+          quad(color,project(-4.03,6,left),project(-4.03,6,left+.94),project(-3.85+flutter,low,left+.94),project(-3.85-flutter,low,left));
+        });
+      }
+      if (event.id === 'spray') {
+        const tap = project(-4.29,.84,gap+1.37);
+        line(project(-4.29,.14,gap+1.37),tap,'#318778',tap.scale*.12);
+        for (let index=0;index<75;index++) {
+          const phase = (time * 1.52 + index * .618) % 1;
+          const point = project(-4.29 + Math.sin(index)*phase*.31,.84+phase*(1.03+Math.cos(index)*.26-1.79*phase),gap+1.37-phase*2.63);
+          oval(ctx,'#cbf5ff',point.left,point.top,Math.max(.8,point.scale*.023));
+        }
+      }
+      if (event.id === 'dog') {
+        const base = project(-3.95+strength*2.55,0,dog);
+        const stride = Math.sin(time*17);
+        ctx.save();
+        ctx.translate(base.left,base.top);
+        ctx.scale(base.scale,base.scale);
+        oval(ctx,'#261f2766',0,0,.48,.075);
+        ctx.translate(0,-.08*stride**2);
+        for (const side of [-1,1]) {
+          for (const phase of [-1,1]) {
+            const paw = side*.19+phase*stride*.17;
+            shape(ctx,'#9b5029',side*.19-.05,-.43,side*.19+.05,-.43,paw+.04,-.07,paw-.04,-.07);
+            oval(ctx,'#fff4ce',paw,-.07,.075,.047);
+          }
+        }
+        shape(ctx,'#ac5e29',-.2,-.43,-.49,-.73+stride*.1,-.32,-.43);
+        oval(ctx,'#c66a2e',0,-.47,.347,.19);
+        oval(ctx,'#fff4ce',.19,-.45,.128,.168);
+        oval(ctx,'#cf3d27',.2,-.607,.14,.044);
+        shape(ctx,'#733a1d',.02,-.765,.04,-1,.18,-.833,.33,-1,.36,-.76);
+        oval(ctx,'#d88443',.2,-.748,.179,.16);
+        oval(ctx,'#fff4ce',.28,-.71,.11,.075);
+        oval(ctx,'#251b1a',.31,-.732,.052,.031);
+        for (const eye of [.15,.29]) oval(ctx,'#201b17',eye,-.797,.019);
+        ctx.restore();
+      }
+    }
+
+    function draw(distance, time, riding, follow, landed, rider, next, boost, response, event, film) {
       travel = distance;
       eye = 1.66 + (riding ? Math.sin(time * 8) * .013 : 0);
       horizon = height * .49;
       pan = 0;
+      zoom = 1 + film * .48;
       if (follow) {
         const progress = (time - follow.release) / follow.duration;
         const age = time - follow.release - follow.duration;
@@ -474,6 +526,15 @@ const art = (() => {
         pan = ease * Math.min(width * .83, Math.max(0, width * .34 - landing.left));
         const lift = follow.balcony ? height * .3 - landing.top : Math.min(0, height * .59 - landing.top);
         horizon += ease * Math.min(height * .5, Math.max(-height * .36, lift));
+        if (film) {
+          const fraction = Math.max(0, Math.min(1,(time-follow.release-throwing.windup)/(follow.duration-throwing.windup)));
+          const pose = follow.arrival ? landingPose(follow,time-follow.arrival) : follow.launch ? throwing.trajectory(follow,fraction) : follow;
+          if (pose) {
+            const subject = project(pose.across,pose.high,pose.position-travel);
+            pan += (width*.5-subject.left)*film;
+            horizon += (height*.5-subject.top)*film;
+          }
+        }
       }
       const first = Math.floor(travel / spacing);
       ctx.fillStyle = sky;
@@ -505,6 +566,7 @@ const art = (() => {
         roadside(-1, center, index);
         if (index % 3 === 1) rickshaw(center);
       }
+      if (event) drawEvent(event,time);
     }
     return { draw, project };
   }
@@ -526,12 +588,13 @@ const art = (() => {
       high -= .11 * glide;
     } else if (kind === 'slide') {
       across -= .6 * glide;
-      position += direction * .12 * glide;
+      position += (paper.glideDistance ?? direction * .12) * glide;
       high += hop(.14, .035);
       hidden = Math.max(0, (glide - .36) / .64);
       if (hidden >= 1) return;
     } else if (kind === 'skip') {
       across -= .98 * glide;
+      position += (paper.glideDistance ?? 0) * glide;
       high += hop(.45, .29) + .2 * glide;
       rotation += .48 * glide;
       if (progress === 1) return;

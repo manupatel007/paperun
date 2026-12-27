@@ -170,6 +170,12 @@ function createStreet(canvas) {
     } else {
       parcel.position.copy(releasePoint).lerp(finish, progress);
       parcel.position.y += 4 * progress * (1 - progress) * (skim ? .34 : paper.balcony ? .64 : .84);
+      if (paper.event?.wind && !paper.launch) {
+        const bend = paper.event.wind * Math.sin(Math.PI * progress) * .52;
+        const bearing = route.pose(paper.position).heading;
+        parcel.position.x -= Math.sin(bearing) * bend;
+        parcel.position.z += Math.cos(bearing) * bend;
+      }
     }
     const caught = paper.kind === 'catch' || paper.kind === 'sixer';
     if (caught) {
@@ -190,17 +196,34 @@ function createStreet(canvas) {
     if (hidden) parcel.translateX(size * hidden / 2);
   }
 
-  function draw(distance, time, riding, paper, landed, rider, next, boost, response) {
+  function trackPaper(paper, time, focus) {
+    const progress = clamp((time - paper.release - throwing.windup) / (paper.duration - throwing.windup));
+    const bearing = route.pose(paper.position).heading;
+    const target = parcel.position;
+    const offset = new THREE.Vector3(1.32 + .92 * progress, .47 - .72 * progress, 2.08 - .85 * progress);
+    if (paper.balcony) offset.y = .7;
+    offset.applyAxisAngle(camera.up, -bearing);
+    const tracking = target.clone().add(offset);
+    tracking.y = Math.max(.82, tracking.y);
+    const initial = camera.quaternion.clone();
+    camera.position.lerp(tracking, focus);
+    camera.lookAt(target);
+    camera.rotateZ(.075 * Math.sin(progress * Math.PI * 2));
+    camera.quaternion.slerp(initial, 1 - focus);
+    camera.updateMatrixWorld();
+  }
+
+  function draw(distance, time, riding, paper, landed, rider, next, boost, response, event, focus) {
     travel = distance;
     const age = response ? time - response.at : 2;
     const reaction = response?.still ? 0 : smooth(age / .36) * smooth((1.19 - age) / .42);
-    const zoom = 1 - boost * .096 + reaction * (width < height ? .5 : .29);
+    const zoom = 1 - boost * .096 + reaction * (width < height ? .5 : .29) + focus * (width < height ? .54 : .21);
     if (camera.zoom !== zoom) {
       camera.zoom = zoom;
       focal = baseFocal * zoom;
       camera.updateProjectionMatrix();
     }
-    animate(travel, time, paper, response);
+    animate(travel, time, paper, response, event);
     const ratio = riding ? pixelRatio * Math.min(quality, software ? .6 : 1) : pixelRatio;
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     aimCamera(rider, time, riding, paper, next, response, reaction);
@@ -210,6 +233,7 @@ function createStreet(canvas) {
       section.visible = renderer.shadowMap.needsUpdate || section.position.distanceToSquared(camera.position) < range * range;
     }
     newspaper(paper, time);
+    if (focus && parcel.visible) trackPaper(paper, time, focus);
     renderer.render(world, camera);
   }
   const speaker = index => shanti.speaker(index, camera, width, height);

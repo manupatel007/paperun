@@ -144,6 +144,7 @@ function createRadar(canvas, overview = false) {
         pen.restore();
         return;
       }
+      if (result?.event) circle(home.x, home.z, 4.33, '#ffd353');
       circle(home.x, home.z, current ? 4.7 : 3.24, '#192d38');
       circle(home.x, home.z, current ? 3.7 : 2.35, color);
       if (current) circle(home.x, home.z, 1.39, '#68421e');

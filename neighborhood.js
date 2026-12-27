@@ -506,8 +506,8 @@ function buildNeighborhood(scene, shanti) {
       tools.finish();
     }
   }
-  const actors = [flock(), petals(), shanti.animate];
-  return (travel, time, paper, response) => {
-    for (const animate of actors) animate(travel, time, paper, response);
+  const actors = [flock(), petals(), shanti.animate, streetEvents.scenery(scene)];
+  return (travel, time, paper, response, event) => {
+    for (const animate of actors) animate(travel, time, paper, response, event);
   };
 }

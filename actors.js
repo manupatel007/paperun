@@ -208,9 +208,40 @@ function streetCast(scene, collection, shadow) {
     }
   }
 
-  function animate(travel, time, paper, response) {
+  const dog = model('Biscuit');
+  const dogHead = dog.getObjectByName('BiscuitHead');
+  const tail = dog.getObjectByName('BiscuitTail');
+  const paws = [0,1,2,3].map(index => dog.getObjectByName(`Paw${index}`));
+  shade(dog, .71, 1.36, .011);
+  const passing = auto.clone();
+  passing.name = 'PassingAuto';
+  actors.add(passing);
+  const tires = wheels.map(wheel => passing.getObjectByName(wheel.name));
+
+  function animate(travel, time, paper, response, event) {
     traffic(travel,time);
     for (const actor of neighbors) resident(actor, travel, time, paper, response);
+    dog.visible = passing.visible = false;
+    if (!event) return;
+    const movement = streetEvents.motion(event, travel);
+    if (!movement.strength) return;
+    const origin = route.pose(event.stop.distance);
+    if (event.id === 'dog') {
+      const phase = time * 17;
+      const stride = Math.sin(phase);
+      dog.visible = true;
+      const side = -3.95 + movement.strength * (2.55 + Math.sin(time * 3) * .24);
+      place(dog, origin, movement.dog - movement.gap, side, .021 + .061 * stride ** 2, Math.PI - .21);
+      dogHead.rotation.set(stride * .14, -.78 + Math.sin(time * 4) * .22, .06);
+      tail.rotation.y = Math.cos(phase * .68) * 1.05;
+      paws.forEach((paw, index) => {
+        paw.rotation.x = .82 * Math.sin(phase + [0, .74, 3.44, 4.12][index]);
+      });
+    } else if (event.id === 'auto') {
+      passing.visible = true;
+      place(passing, origin, movement.auto - movement.gap, -2.46, .021, Math.PI);
+      for (const wheel of tires) wheel.rotation.x = -movement.gap * .54 / .291;
+    }
   }
 
   function speaker(index, camera, width, height) {

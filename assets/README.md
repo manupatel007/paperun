@@ -1,4 +1,4 @@
-# Paperun 1.5.0 — Special Deliveries
+# Paperun 1.7.0 — Street Surprises & Trick Shots
 
 Extract the ZIP and open `index.html` in a browser. No installation, server or internet connection is required. Use WebGL 2 with hardware acceleration for animated residents, pedestrians and 3D traffic. The Canvas fallback uses simpler scenery and still shows dialogue.
 
@@ -9,6 +9,16 @@ Tap the centre of a green ring or press Space to throw. Up and Down aim high or 
 For a skill throw, swipe or drag upward from anywhere on the street. A short stroke skims low; a longer stroke adds height. Steer left or right and flick faster for more reach and spin. When the dotted path looks right, release. Return to your starting point to cancel. On a keyboard, hold X to charge a shot and release to throw; Escape cancels. The bike slows briefly while aiming but does not stop.
 
 Five homes marked with diamonds have optional requests. Match the gold marker and release on “Locked!” for a 250-point bonus. Other successful skill throws earn 50 extra points. Bonuses are added after the Rush multiplier. Normal deliveries still score as before.
+
+Three different street events appear each run. The lightning cue tells you what to try. A successful challenge adds 150 points, or 500 for a perfect throw. An ordinary delivery still counts even if you skip the challenge.
+
+- Passing auto: lob the paper over the roof to the balcony.
+- Laundry day: skim the balcony rail under the clothesline.
+- Garden hose: aim high to keep the newspaper dry.
+- Dog chase: hit the green window despite Biscuit’s burst of speed.
+- Crosswind: make a skill throw against the gust. The arrow shows wind direction; steer the other way. Keyboard throws compensate partially.
+
+Perfect challenges, perfect special requests and your first Morning Rush can trigger a slow-motion chase camera. Up to three close-ups play per run. Tap or press Space to skip a close-up, or enable reduced motion on your device to disable them. Scoring is the same either way.
 
 ## Rebuilding from source
 

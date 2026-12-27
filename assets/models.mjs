@@ -318,6 +318,45 @@ function rickshaw() {
   finish();
 }
 
+function streetDog() {
+  const coat = '#bd6325';
+  const white = '#fff1cf';
+  const eyes = '#241b1c';
+  const body = section(street, 'Biscuit');
+  body.oval(coat, [0,.45,0], [.157,.18,.391]);
+  body.oval(white, [0,.421,.219], [.131,.162,.183]);
+  body.oval(coat, [0,.557,.239], [.143,.219,.141], [.35,0,0]);
+  body.oval('#c53128', [0,.626,.258], [.157,.042,.155], [.28,0,0]);
+  body.oval('#f9c954', [0,.561,.41], [.047,.055,.016], null, enamel);
+  body.finish();
+  const head = section(body.node,'BiscuitHead',[0,.743,.305]);
+  head.oval(coat, [0,0,0], [.164,.162,.168]);
+  head.oval(white,[0,.039,.129],[.042,.107,.041]);
+  head.oval(eyes,[0,-.082,.15],[.097,.068,.114]);
+  head.oval('#e67071',[0,-.128,.229],[.05,.081,.033],[.25,0,0]);
+  head.oval(white,[0,-.034,.163],[.105,.072,.118]);
+  head.oval(eyes,[0,.003,.256],[.056,.04,.032]);
+  for (const side of [-1,1]) {
+    head.oval('#8b401a',[side*.135,.116,-.027],[.063,.146,.052],[-.28,0,-side*.34]);
+    head.oval('#552b22',[side*.137,.14,.004],[.039,.087,.026],[-.28,0,-side*.34]);
+    head.oval(eyes,[side*.077,.039,.14],[.025,.031,.017]);
+    head.oval(white,[side*.076,.05,.155],[.009,.01,.006]);
+  }
+  head.finish();
+  const tail = section(body.node,'BiscuitTail',[0,.49,-.325]);
+  tail.curve(coat,.039,[[0,0,0],[0,.074,-.168],[0,.237,-.16],[0,.283,-.082]]);
+  tail.oval(white,[0,.287,-.065],[.043,.046,.074]);
+  tail.finish();
+  for(let index=0;index<4;index++) {
+    const leg=section(body.node,`Paw${index}`,[(index%2 ? 1 : -1)*.091,.421,index<2 ? .221 : -.207]);
+    leg.oval(coat,[0,-.073,0],[.067,.143,.079]);
+    leg.curve(coat,.039,[[0,-.113,0],[0,-.23,-.05],[0,-.365,0]]);
+    leg.oval(white,[0,-.374,.024],[.047,.049,.069]);
+    leg.finish();
+  }
+}
+
+streetDog();
 scooter();
 driver();
 rickshaw();

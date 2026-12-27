@@ -13,7 +13,7 @@ const throwing = (() => {
     const distance = carry(seconds);
     return {
       across: launch.across - launch.outward * distance,
-      position: launch.position + launch.forward * distance,
+      position: launch.position + launch.forward * distance + launch.wind * (seconds - distance) / drag,
       high: launch.high + launch.lift * distance - drop(seconds)
     };
   }
@@ -35,6 +35,7 @@ const throwing = (() => {
     const origin = distance - ahead + 1.05;
     const launch = {
       across: -.57, position: origin, high: 1.36,
+      wind: (goal.event?.wind ?? 0) * 5.4,
       outward: (-.57 - targetDepth) * pace / range,
       forward: (ideal - 1.05 + (ahead - ideal) * .68 + steer * 2.65) * pace / range
         + (speed - 4.4) * .38 + (pace - 1) * 6,
@@ -44,6 +45,7 @@ const throwing = (() => {
     const startSpin = steer < -.08 ? -1 : 1;
     let seconds = crossing(launch, balcony ? -4.54 : -5.6);
     let end = sample(launch, seconds);
+    let glideDistance = 0;
     let kind = 'miss';
     let error;
     let rotation = -.12;
@@ -92,6 +94,7 @@ const throwing = (() => {
         } else kind = 'loft';
       } else if (throughDoor || end.high < .67) {
         kind = throughDoor ? 'skip' : 'slide';
+        glideDistance = end.position - atStep.position;
         seconds = crossing(launch, -5);
         end = {...atStep, high: art.threshold + .06};
         tilt = .34;
@@ -104,19 +107,21 @@ const throwing = (() => {
     }
     const hit = kind !== 'miss';
     const special = kind === request?.kind;
-    const perfect = hit && goal.green && (special || Math.abs(end.position - distance) < .7);
+    const perfect = hit && goal.green && (special || Math.abs(end.position + glideDistance - distance) < .7);
     return {
       ...end, launch, impact: sample(launch, seconds), duration: seconds + windup,
-      number, balcony, kind, hit, perfect, special, error, rotation, tilt,
+      number, balcony, kind, hit, perfect, special, error, rotation, tilt, glideDistance,
       direction: end.position < distance ? -1 : 1,
       spin: startSpin * (flick > 1.45 || kind === 'sixer' ? 2 : 1)
     };
   }
 
-  function input(dragging, now, request) {
+  function input(dragging, now, goal) {
     if (dragging.keyboard) {
       const cycle = ((now - dragging.start) / 1250) % 2;
-      return {pull: .3 + (1 - Math.abs(cycle - 1)) * 1.37, steer: (request?.offset ?? 0) / 2.65, flick: 1};
+      const compensation = (goal.event?.wind ?? 0) * (goal.balcony ? .31 : .19);
+      const steer = (goal.request?.offset ?? 0) / 2.65 - compensation;
+      return {pull: .3 + (1 - Math.abs(cycle - 1)) * 1.37, steer, flick: 1};
     }
     const pull = (dragging.top - dragging.y) / dragging.unit;
     const steer = (dragging.x - dragging.left) / dragging.unit;
