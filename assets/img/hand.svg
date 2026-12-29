@@ -1,0 +1,51 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 320'>
+  <defs>
+    <linearGradient id='page' x2='.12' y2='1'>
+      <stop stop-color='#fffdf4'/><stop offset='.45' stop-color='#e7e3d9'/><stop offset='.54' stop-color='#faf9ef'/><stop offset='1' stop-color='#b2b1ae'/>
+    </linearGradient>
+    <linearGradient id='skin' x1='.24' y1='0' x2='.63' y2='1'>
+      <stop stop-color='#df9160'/><stop offset='.33' stop-color='#ac5731'/><stop offset='.76' stop-color='#743920'/><stop offset='1' stop-color='#45231e'/>
+    </linearGradient>
+    <linearGradient id='cloth' x1='.22' x2='.67' y2='1'>
+      <stop stop-color='#514842'/><stop offset='.48' stop-color='#302c2b'/><stop offset='.54' stop-color='#221f21'/><stop offset='.65' stop-color='#3c3531'/><stop offset='1' stop-color='#161619'/>
+    </linearGradient>
+    <pattern id='type' width='51' height='11' patternUnits='userSpaceOnUse'>
+      <path stroke='#494844' stroke-width='1.7' d='M0 1h16m2 0h28M0 5h29m2 0h15M0 8.5h9m2 0h16m2 0h15'/>
+    </pattern>
+    <pattern id='strap' width='9' height='9' patternUnits='userSpaceOnUse' patternTransform='rotate(-32)'>
+      <rect width='9' height='9' fill='#1b1a1c'/><path d='M1 0V9M5 0V9' stroke='#363336' stroke-width='2'/>
+    </pattern>
+  </defs>
+  <path fill='url(#skin)' d='M80 215Q121 181 135 150Q149 122 175 116L253 106L298 159Q303 213 276 233Q256 261 211 265L129 323Z'/>
+  <style>#empty:target { display: none; }</style>
+  <g id='empty' transform='translate(134 113) rotate(-16) skewX(8)'>
+    <path fill='#545252' d='M-8 12L306 2L320 156L-1 166Z'/>
+    <path fill='#cecdc5' d='M-5 7L304 8L321 150L-4 164Z'/>
+    <path stroke='#868481' stroke-width='2' d='M-3 154L315 144M-2 159L318 149'/>
+    <path fill='url(#page)' d='M0 0Q90 -6 159 0L310 -2L316 143Q166 154 0 150Z'/>
+    <g font-family='Georgia,serif' fill='#23252a'>
+      <text x='15' y='34' font-weight='900' font-size='32' textLength='280' lengthAdjust='spacingAndGlyphs'>THE DAILY POST</text>
+      <path stroke='#222' d='M12 38H300M12 50H300'/>
+      <text font-size='7' x='14' y='47' font-family='Arial,sans-serif' letter-spacing='1'>NEW DELHI  |  CITY EDITION</text>
+      <text font-size='7' x='236' y='47'>MORNING</text>
+      <text font-weight='bold' font-size='16' x='119' y='69'>City wakes up to</text>
+      <text font-weight='bold' font-size='16' x='119' y='85'>a brighter day</text>
+    </g>
+    <path fill='#a1191c' d='M12 54H110V72H12Z'/>
+    <text font-family='Arial,sans-serif' fill='white' font-weight='bold' font-size='12' x='20' y='67'>CITY NEWS</text>
+    <path fill='#87a5ae' d='M12 75H110V123H12Z'/>
+    <path fill='#35515a' d='M12 123V100H28V87H39V99H46V92H68V108H77V82H96V96H110V123Z'/>
+    <path fill='url(#type)' d='M12 126H110V146H12ZM119 90H300V141H119ZM254 56H300V90H254Z'/>
+    <path stroke='#c4c2bb' stroke-width='1.5' d='M157 0L160 147'/>
+    <path fill='#433728' opacity='.22' d='M-1 48Q70 61 106 116L89 151H0Z'/>
+    <path fill='none' stroke='#ba4b2b' stroke-width='4' d='M211 0Q202 70 213 157'/>
+  </g>
+  <path fill='url(#skin)' d='M92 206Q127 148 145 144Q165 138 181 153L215 165Q251 159 261 176Q268 193 245 202L204 209Q176 207 156 232L127 268Z'/>
+  <path fill='#e0a078' d='M227 173Q252 165 256 177Q259 186 246 189L231 189Z'/>
+  <path opacity='.55' stroke='#773823' stroke-width='2' fill='none' d='M188 184Q200 186 206 201M201 173Q211 181 213 191'/>
+  <path fill='url(#cloth)' d='M0 216L95 173Q138 178 183 263L201 320H0Z'/>
+  <path fill='url(#strap)' d='M79 182L113 160Q170 183 198 272L165 296Q134 211 79 182Z'/>
+  <path fill='#101217' stroke='#4d4847' stroke-width='4' d='M84 181Q77 171 91 164L131 147Q149 140 159 157L174 184Q179 197 161 206L122 222Q106 228 100 210Z'/>
+  <path fill='#393c44' d='M91 175L132 155Q143 151 148 159L105 202Z'/>
+  <path fill='#171619' opacity='.6' d='M0 257L78 204L46 260L104 235L0 307Z'/>
+</svg>
