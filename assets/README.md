@@ -22,9 +22,9 @@ Perfect challenges, perfect special requests and your first Morning Rush can tri
 
 ## Rebuilding from source
 
-From the source repository root, run `npm ci` and `npm run build` to rebuild the Three.js bundle, original GLB and `shanti-assets.js`. Build inputs are in `assets/` in the repository and are not required to play the packaged game.
+From the repository root, run `npm ci` and `npm run build` to rebuild `js/vendor/three.min.js`, the generated `assets/street.glb`, and `js/vendor/shanti-assets.js`. Game source lives in `js/`; UI images in `assets/img/`; build tooling in `build/` and this folder.
 
-`reactions.js` contains the edited audio for offline playback. Rebuilding it is separate: `python assets/prepare-reactions.py <original-studio-zip>` requires NumPy and the combined 12-take studio export. Edit points are specific to those recordings. The recorder's `mad` label maps to `sad` for this pack.
+`js/reactions.js` contains the edited audio for offline playback. Rebuilding it is separate: `python assets/prepare-reactions.py <original-studio-zip>` requires NumPy and the combined 12-take studio export. Edit points are specific to those recordings. The recorder's `mad` label maps to `sad` for this pack. Record new takes with `voice-studio/index.html`.
 
 `models.mjs` authors the Shanti Nagar models using Three.js geometry tools. The gate patterns, nameplates, street details and animation are original to Paperun. The offline asset bundle embeds those models and the following Poly Haven photographs and normal maps. No external asset account, key or runtime request is required.
 
@@ -38,4 +38,4 @@ Poly Haven publishes its assets under [CC0](https://polyhaven.com/license). The 
 - [Red Brick](https://polyhaven.com/a/red_brick) — Rob Tuytel
 - [Wood Table 001](https://polyhaven.com/a/wood_table_001) — Dimitrios Savva and Rico Cilliers
 
-Three.js is included under the MIT license; see `THREE-LICENSE.txt`. Check the event's rules on third-party materials before submission.
+Three.js is included under the MIT license; see `js/vendor/THREE-LICENSE.txt`. Check the event's rules on third-party materials before submission.

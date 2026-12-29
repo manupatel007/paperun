@@ -55,7 +55,7 @@ def build(archive):
                 if len(matches) != 1:
                     raise ValueError(f'Expected exactly one {name} / {label} take')
                 pack[name][mood] = prepare(studio.read(matches[0]['path']), *bounds)
-    output = Path(__file__).resolve().parent.parent / 'reactions.js'
+    output = Path(__file__).resolve().parent.parent / 'js' / 'reactions.js'
     output.write_text('const reactions = ' + json.dumps(pack, indent=2) + ';\n', encoding='utf-8')
 
 

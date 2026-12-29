@@ -5,7 +5,7 @@
   <meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no'>
   <meta name='theme-color' content='#9ed8de'>
   <title>Paperun | Morning Delivery</title>
-  <link rel='stylesheet' href='style.css'>
+  <link rel='stylesheet' href='css/style.css'>
 </head>
 <body>
   <svg class='symbols' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>
@@ -25,10 +25,12 @@
   <main id='game'>
     <canvas id='scene' aria-label='Ride a motorbike down a residential lane and deliver newspapers to marked gates and balconies.'></canvas>
     <div id='cockpit' aria-hidden='true'>
-      <img id='bike' src='bike.svg' alt='' draggable='false'>
+      <div id='bike-rig'>
+        <img id='bike' src='assets/img/bike.svg' alt='' draggable='false'>
+      </div>
       <div id='hand'>
-        <img src='hand.svg' alt='' draggable='false'>
-        <img src='hand.svg#empty' alt='' draggable='false'>
+        <img src='assets/img/hand.svg' alt='' draggable='false'>
+        <img src='assets/img/hand.svg#empty' alt='' draggable='false'>
       </div>
     </div>
     <canvas id='flight' aria-hidden='true'></canvas>
@@ -59,8 +61,9 @@
       <div id='district'></div>
     </button>
     <section id='menu'>
-      <h1><img src='paperun.svg' alt='Paperun' draggable='false'></h1>
+      <h1><img src='assets/img/paperun.svg' alt='Paperun' draggable='false'></h1>
       <button id='start' class='action'><svg><use href='#play'/></svg>Start Route</button>
+      <div id='trip-menu' class='trip-menu' hidden></div>
       <div class='hint'>Tap or <kbd>Space</kbd> on green &nbsp;·&nbsp; Swipe up for tricks</div>
     </section>
     <div id='request' hidden>
@@ -94,24 +97,34 @@
         <canvas id='overview' aria-label='Delivery history across all five neighbourhoods'></canvas>
         <div class='key'><span>Delivered</span><span>Missed</span><span>Route</span></div>
       </div>
-      <button id='primary' class='action'></button>
+      <div class='dialog-actions'>
+        <button id='primary' class='action'></button>
+        <button type='button' id='share-x' class='share-btn share-x' hidden>Share on X</button>
+      </div>
+      <div id='trip-next' class='trip-next' hidden>
+        <p class='trip-next-label'>Continue your shift</p>
+        <div id='trip-buttons' class='trip-buttons'></div>
+      </div>
       <button id='home'>Main menu</button>
     </dialog>
     <canvas id='grain' aria-hidden='true'></canvas>
   </main>
-  <script src='three.min.js'></script>
-  <script src='route.js'></script>
-  <script src='art.js'></script>
-  <script src='throwing.js'></script>
-  <script src='street-events.js'></script>
-  <script src='shanti-assets.js'></script>
-  <script src='actors.js'></script>
-  <script src='shanti.js'></script>
-  <script src='neighborhood.js'></script>
-  <script src='renderer.js'></script>
-  <script src='reactions.js'></script>
-  <script src='sound.js'></script>
-  <script src='dialogue.js'></script>
-  <script src='game.js'></script>
+  <script src='js/vendor/three.min.js'></script>
+  <script src='js/route.js'></script>
+  <script src='js/trips.js'></script>
+  <script src='js/art.js'></script>
+  <script src='js/throwing.js'></script>
+  <script src='js/street-events.js'></script>
+  <script src='js/vendor/shanti-assets.js'></script>
+  <script src='js/actors.js'></script>
+  <script src='js/shanti.js'></script>
+  <script src='js/neighborhood.js'></script>
+  <script src='js/diwali.js'></script>
+  <script src='js/night-lights.js'></script>
+  <script src='js/renderer.js'></script>
+  <script src='js/reactions.js'></script>
+  <script src='js/sound.js'></script>
+  <script src='js/dialogue.js'></script>
+  <script src='js/game.js'></script>
 </body>
 </html>
